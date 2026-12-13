@@ -22,3 +22,23 @@ Thumbs.db
 
 # AI
 .antigravitycli/
+_ai-artifacts/local-refs.md
+*.local.md
+
+# Local configs, secrets & runtime data (never commit)
+.env
+.env.*
+config.js
+streamConfig.js
+config.yaml
+config_stream.yaml
+credentials.json
+credentials_osuapi.json
+mappool.csv
+mappool.json
+people.csv
+badges.csv
+badges_separated.csv
+players.csv
+players.json
+history.*.json
