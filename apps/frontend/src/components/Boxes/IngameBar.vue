@@ -33,6 +33,7 @@ const ov = useOrderStore();
         <div>
           <div class="nick">{{ ov.teams?.[0]?.name }}</div>
           <div class="horizontal-box">
+            <!-- REVIEW(csl-2027) [#19 | HIGH | bug | scope:csl] 삼항 연산자 우선순위 오류: `(ov.bo ? ov.bo : 0 + 1) / 2 + 1` → `ov.bo`가 있을 때 `(ov.bo + 1) / 2`가 아닌 `ov.bo / 2`로 계산됨. 제안: `range(1, Math.ceil((ov.bo || 0) / 2) + 1)` (P2 측에도 동일 적용) -->
             <div
               class="point"
               v-for="i in range(1, (ov.bo ? ov.bo : 0 + 1) / 2 + 1)"

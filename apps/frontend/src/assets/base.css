@@ -41,6 +41,10 @@
   font-style: extrabold;
   font-weight: 800;
 }
+/* REVIEW(csl-2027) [#23 | MEDIUM | perf/build | scope:csl] gitignore 대상 `Novecento` 상용 폰트의 빌드 타임 `@/assets/` 참조
+ *   현상: 로컬 폰트 파일 미배치 시 `vite build`가 `ENOENT`로 즉시 실패함
+ *   제안: `public/fonts/Novecento/` 런타임 경로(`/fonts/Novecento/...`)로 분리하거나 폰트 배치 가이드 명시
+ */
 @font-face {
   font-family: "Novecento";
   src: url("@/assets/fonts/Novecento/Novecento UltraBold.woff2");
@@ -76,6 +80,10 @@
   margin: 0;
   padding: 0;
 
+  /* REVIEW(csl-2027) [#23 | MEDIUM | perf/bug | scope:csl] OBS 투명 배경용 `.scene`에 테스트 배경 이미지가 활성 상태 + 대형 `backdrop-filter: blur(12px)` GPU 부하 점검 필요
+   *   현상: `testbg.png`가 활성화되어 있어 프로덕션 OBS 브라우저 소스에서 투명 배경이 가려짐. 또한 여러 씬의 `backdrop-filter: blur(12px)`는 GPD Win Max 2(25~28W)에서 GPU 합성 부하 유발 가능
+   *   제안: `testbg.png`는 dev 모드/쿼리파라미터(`?debugBg=1`)로만 조건부 활성화하고, 현장 부하 테스트(T-27)에서 `backdrop-filter` 영향 확인
+   */
   /* comment below out on production */
   background-image: url("img/testbg.png");
 }

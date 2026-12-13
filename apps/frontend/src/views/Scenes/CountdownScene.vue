@@ -32,6 +32,9 @@ const positionFrac = computed(() => (position.value / duration.value) * 100);
 const switcher = ref(new pageSwitcher(["nowPlaying", "nextMatch"], [10000, 50000]));
 
 const matches = computed(() => state.data?.CSL?.matches);
+// REVIEW(csl-2027) [#18 | HIGH | bug | scope:csl] `Object.keys()` 문자열 키(`a`, `b`)에 `.schedule` 접근 + 초기 undefined 가드 누락
+//   현상: `a`, `b`는 `"M1"` 같은 문자열이므로 `a.schedule`이 항상 undefined → 정렬 무효화, 또한 초기 연결 전 `matches.value`가 undefined일 때 `Object.keys()` 예외 가능
+//   제안: `const m = matches.value || {}; return Object.keys(m).sort((a, b) => new Date(m[a]?.schedule) - new Date(m[b]?.schedule));`로 수정 (미완료 경기 필터링도 검토)
 const orderedCodes = computed(() =>
   Object.keys(matches.value).sort((a, b) => {
     const dateA = new Date(a.schedule);
@@ -55,6 +58,9 @@ const bracket = computed(() => {
 });
 
 onMounted(() => {
+  // REVIEW(csl-2027) [#22 | MEDIUM | async/memory | scope:csl] `setInterval` 및 `switcher` 타이머 `onUnmounted` 미해제
+  //   현상: 씬 언마운트/전환 시 인터벌과 타임아웃이 백그라운드에 누적됨 (동일 패턴: `IntroScene`, `OutroScene`, `BanpickBar`, `BottomBar`)
+  //   제안: 인터벌 ID를 보관해 `onUnmounted(() => clearInterval(timer))`로 정리
   setInterval(() => {
     const diff = secondsLeft(state.data?.schedule);
     timeLeftString.value = diff >= 0 ? secondsToMMSS(diff) : "00:00";

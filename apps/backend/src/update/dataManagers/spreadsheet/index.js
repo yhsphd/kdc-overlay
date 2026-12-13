@@ -38,6 +38,9 @@ class SpreadsheetManager {
   async init() {
     this.setup();
 
+    // REVIEW(csl-2027) [#01 | HIGH | async | scope:core] Google Sheets 폴링 루프 및 `matchChanged()`에 `.catch()` / `try-catch` 누락
+    //   현상: Google Sheets API가 네트워크 튐·쿼터·인증 오류 등으로 1회만 실패해도 Unhandled Promise Rejection으로 프로세스가 크래시되거나 폴링 루프가 영구 정지함 (스모크 테스트에서 실재현)
+    //   제안: 각 루프를 `async/await` + `try/catch`로 감싸 오류 로깅 후 `finally`에서 다음 `setTimeout` 예약 (실패 시 백오프), `setup()`의 `this.matchChanged()`에도 `.catch()` 추가
     const updateMatchInfoLoop = () => {
       this.updateMatchInfo().then(() => {
         setTimeout(updateMatchInfoLoop, interval + getRandomInt(100));
@@ -79,6 +82,9 @@ class SpreadsheetManager {
         name: rows[i][labels.TeamName],
         acronym: rows[i][labels.Acronym],
         seed: parseInt(rows[i][labels.Seed]),
+        // REVIEW(csl-2027) [#14 | INFO | rule-deferred | scope:csl] KDC 2v2 유산의 `players[1]`(`uid2`, `Player2`) 슬롯 생성
+        //   현상: 1v1 대회 시트에서 `uid2`/`Player2`가 비어 있어 `players[1]`에 `{ id: NaN, nick: undefined }` 엔트리가 항상 포함됨 (`if (!id) continue`로 API 호출은 스킵되나 불필요한 더미 존재)
+        //   제안(2027 포맷 확정 후): 1v1 고정 시 유효한 `uid`가 있는 플레이어만 `players` 배열에 포함하도록 정리
         players: [
           { id: parseInt(rows[i][labels.uid1]), nick: rows[i][labels.Player1], rank: 0 },
           { id: parseInt(rows[i][labels.uid2]), nick: rows[i][labels.Player2], rank: 0 },
@@ -145,6 +151,9 @@ class SpreadsheetManager {
   }
 
   async updateMappool(mappoolName) {
+    // REVIEW(csl-2027) [#12 | INFO | rule-deferred | scope:csl] `Mappool` 시트 스키마 불일치로 인한 `mappool.json` 수동 의존
+    //   현상: 실제 시트의 `Mappool` 탭 컬럼은 `RoundCode, Code, map_id, meta` 4개뿐이어서 `mappool.json`이 없으면 `mapset_id/cs/ar/od/hp/sr/bpm/length`가 전부 undefined/NaN으로 깨짐
+    //   제안(2027 시트 확정 후): 시트에서 `RoundCode`, `Code`, `map_id`만 읽고 백엔드에서 `osu!api v2`로 메타데이터를 자동 조회·캐싱하도록 개선 (또는 `mappool.json` 전용 정책 명시)
     if (this.session.mappool_manual) return; // Don't get mappool info from the sheet if it is provided manually
 
     const range = "Mappool"; // Specifying only the sheet name as range to get the whole cells in the sheet

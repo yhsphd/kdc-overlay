@@ -55,6 +55,9 @@ function applyMatchInfo(session, rows) {
 }
 
 async function updateOtherMatches(fetcher, session, getColumnLabels) {
+  // REVIEW(csl-2027) [#13 | INFO | rule-deferred | scope:csl] `Schedule` 시트 `M1`~`M5` 브래킷 및 컬럼 인덱스(`slice(7, 9)`, `slice(13, 15)`) 하드코딩
+  //   현상: 시트에 `Round` 컬럼(`MQF`/`MSF`/`MF` 등)과 헤더명(`Red`, `Blue`, `R`, `B`)이 있는데도 6강(`M1`~`M5`) switch문과 고정 컬럼 인덱스에 의존 중. 시트 열 순서 변경이나 Day 1 결정전/2027 포맷 변경 시 오동작
+  //   제안(2027 룰·시트 확정 후): `labels.Red`, `labels.Blue`, `labels.R`, `labels.B`, `labels.Round` 헤더 기반으로 일반화
   if (session.type !== "match") return;
 
   const range = "Schedule";

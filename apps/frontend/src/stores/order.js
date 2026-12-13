@@ -16,6 +16,9 @@ export const useOrderStore = defineStore("order", () => {
   const setScores = computed(() => state.data?.lobby?.set_scores);
   const bo = computed(() => state.data?.bo);
 
+  // REVIEW(csl-2027) [#25 | INFO | rule-deferred | scope:csl] 밴픽 규칙(ABBA 4밴, `order.length < 4`, BO 승수 계산) 하드코딩
+  //   현상: 2025년 규칙(팀당 2밴 ABBA + 교차 픽)이 고정되어 있어 2027년 밴 수/프로텍트/페이즈 룰 변경 시 수정 필요
+  //   제안(2027 운영 룰 확정 후): 룰 파라미터를 설정화하거나 백엔드/시트 페이즈 구조와 동기화 (KDC 2026 `useMatchProgressModel` 패턴 참고 가능)
   const turn = computed(() => {
     if (finished.value) return "";
 

@@ -30,6 +30,9 @@ const mapHistory = computed(() => {
     return defaultValue;
   }
 
+  // REVIEW(csl-2027) [#15 | CRITICAL | bug | scope:csl] `history` computed ref의 `.value` 누락
+  //   현상: `history[map.value.map_id]`가 ComputedRef 객체 자체를 인덱싱해 항상 undefined → 이전 맵 결과 스탯이 0으로만 표시됨
+  //   제안: `return history.value?.[map.value?.map_id] ?? defaultValue;`로 수정
   return history[map.value.map_id] ? history[map.value.map_id] : defaultValue;
 });
 

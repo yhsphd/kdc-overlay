@@ -61,6 +61,9 @@ export function splitCode(code) {
   return [mod, index !== "" ? parseInt(index) : 1];
 }
 
+// REVIEW(csl-2027) [#21 | HIGH | perf/bug | scope:csl] `deepMerge`의 배열→객체 오염 및 `intObjectToArray` 우회 구조
+//   현상: L89 `target[key] || {}`가 배열 프로퍼티를 일반 객체(`{0: ..., 1: ...}`)로 변환시켜 전역에서 매 100ms마다 `intObjectToArray()`를 호출해야 함
+//   제안: 단기적으로는 `Array.isArray(source[key]) ? [] : {}`로 수정, Milestone 3 통신 개편 시 `deepMerge`와 `intObjectToArray` 전면 폐기
 export function deepMerge(target, source) {
   if (typeof target !== "object" || target === null) {
     // If the target is not an object or is null, replace it entirely
@@ -139,6 +142,9 @@ export function intObjectToArray(obj) {
   return res;
 }
 
+// REVIEW(csl-2027) [#21 | MEDIUM | bug/memory | scope:csl] `pageSwitcher` 클래스의 `ref` 언래핑 의존 및 타이머 해제 메서드 부재
+//   현상: 내부 `ref()` 필드를 `this.currPageInd = ...`로 직접 대입해 외부 `ref(new pageSwitcher())` 자동 언래핑에만 의존하며 `onUnmounted` 시 `clearTimeout` 경로가 없음
+//   제안: `usePageSwitcher(pages, intervals)` Composable 함수로 전환해 `onUnmounted` 자동 해제 처리
 export class pageSwitcher {
   constructor(activePages, intervals) {
     this.intervals = ref(intervals);

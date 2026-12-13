@@ -22,6 +22,9 @@ const showPersonCards = (res) => {
   personCardsData.value = res;
 };
 
+// REVIEW(csl-2027) [#22 | MEDIUM | async/memory | scope:csl] `socket.on("showPersonCards")` 리스너 `onUnmounted` 미해제
+//   현상: 라우트 이동·HMR마다 싱글톤 `socket`에 리스너가 중복 누적됨
+//   제안: `onMounted`에서 등록하고 `onUnmounted(() => socket.off("showPersonCards", showPersonCards))`로 해제
 socket.on("showPersonCards", (res) => showPersonCards(res));
 </script>
 

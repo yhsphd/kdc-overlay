@@ -96,6 +96,9 @@ async function entry() {
     mappool: path.join(dataDir, "mappool.json"),
     mappoolCsv: path.join(dataDir, "mappool.csv"),
     peopleCsv: path.join(dataDir, "people.csv"),
+    // REVIEW(csl-2027) [#06 | HIGH | security | scope:core] `apps/backend/package.json`의 `pkg.assets`에 `"credentials.json"` 포함됨
+    //   현상: `@yao-pkg/pkg`로 단일 exe 빌드 시 Google 서비스 계정 프라이빗 키가 바이너리 내부에 평문 번들될 위험
+    //   제안: `apps/backend/package.json`의 `pkg.assets`에서 `"credentials.json"`을 제거하고 외부 `--data-dir`(또는 실행 폴더)에서만 로드
     credentials: path.join(dataDir, "credentials.json"),
     osuApiTokenCache: path.join(dataDir, "credentials_osuapi.json"),
     logs: path.join(dataDir, "logs"),

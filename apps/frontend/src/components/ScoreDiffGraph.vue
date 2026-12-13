@@ -16,6 +16,9 @@ const safeData = computed(() => {
   }
 });
 
+// REVIEW(csl-2027) [#16 | CRITICAL | bug | scope:csl] `minX/maxX/minY/maxY` 비반응형 상수 + 0-span viewBox 위험 (2025 현장 비활성화 기능)
+//   현상: `props.data`가 변경되어도 setup 1회만 계산되어 그래프 스케일이 갱신되지 않으며, `maxX === minX` 또는 `maxY === minY`일 때 SVG viewBox 크기가 0이 됨
+//   제안: `minX/maxX/minY/maxY`를 모두 `computed`로 전환하고, `width = Math.max(maxX - minX, 1)`, `height = Math.max(maxY - minY, 1)` 0-span 가드 추가
 // Get min and max values for scaling
 const minX = Math.min(...safeData.value.map((d) => d[0]));
 const maxX = Math.max(...safeData.value.map((d) => d[0]));

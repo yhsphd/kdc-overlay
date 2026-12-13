@@ -34,6 +34,9 @@ const pickOrders = computed(() => {
   }
   return picks;
 });
+// REVIEW(csl-2027) [#17 | CRITICAL | bug | scope:csl] `maxPages`가 `computed`가 아니어서 초기값 `0`에 고정됨
+//   현상: 소켓 데이터가 비동기로 수신된 뒤에도 `maxPages`가 갱신되지 않아 `turnPage('next')` 페이지 전환이 영구 동작하지 않음
+//   제안: `const maxPages = computed(() => Math.max(1, Math.ceil(pickOrders.value.length / mapsInPage)));`로 변경하고 `maxPages.value` 사용
 const maxPages = Math.ceil(pickOrders.value.length / mapsInPage);
 </script>
 

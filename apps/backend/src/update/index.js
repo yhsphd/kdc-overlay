@@ -22,6 +22,9 @@ class DataUpdater {
       gosumemory: new dataManagers.GosumemoryManager(this.config, this.session),
     };
 
+    // REVIEW(csl-2027) [#11 | HIGH | perf | scope:core] 100ms 주기 전체 `session` 풀 브로드캐스트 병목
+    //   현상: `CSL.history`(43KB+), `mappool`(12KB+), 무한 누적 `chat`까지 포함한 전체 객체를 매 100ms마다 모든 OBS 브라우저 소스에 직렬화 송신 (GPD Win Max 2 25~28W 부하 + T-10 100ms 지연 기준 저해)
+    //   제안: Milestone 3에서 `sync`(초기 1회) / `live`(tosu 즉시 초경량) / `state`(변경 감지 시) / `history`(맵 종료 1회 + REST 조회)로 채널 분리 및 `chat` 최대 길이 제한
     setInterval(() => this.broadcastUpdate(), 100);
   }
 

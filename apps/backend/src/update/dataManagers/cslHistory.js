@@ -32,6 +32,9 @@ class CslHistoryRecorder {
   }
 
   saveHistoryFile() {
+    // REVIEW(csl-2027) [#08 | MEDIUM | async/perf | scope:csl] 인게임 중 1초마다 동기 파일 덮어쓰기(`fs.writeFileSync`)
+    //   현상: 43KB+ 히스토리 JSON을 메인 스레드에서 매초 동기 기록하여 이벤트 루프 지터 및 비정상 종료 시 파일 손상 위험
+    //   제안: `fs.promises.writeFile(tmpPath)` 후 `fs.promises.rename(tmpPath, finalPath)`로 비동기 원자적 저장(또는 저장 주기 완화/직렬 큐 처리)
     if (!this.session.match_code) return;
     fs.writeFileSync(
       this.getHistoryFilePath(this.session.match_code),

@@ -13,6 +13,9 @@ const state = useOverlayDataStore();
 const mapToShow = computed(() => state.data?.now_playing?.osu);
 const statsToShow = computed(() => mapToShow.value?.stats?.modified);
 
+// REVIEW(csl-2027) [#20 | HIGH | bug | scope:csl] `computed` 내부 자기참조(`liveScores.value`) 및 사이드이펙트 변이
+//   현상: Vue computed 평가 중 자기 자신을 읽고 `liveScoresBak`를 직접 수정하여 비결정적 갱신/무한 재평가 위험
+//   제안: `liveScores`는 순수 `computed`로 두고 `watch(liveScores, (_, prev) => { if (prev) liveScoresBak.value = prev; })`로 이전 점수 스냅샷 분리
 const liveScoresBak = ref([0, 0]);
 const liveScores = computed(() => {
   if (liveScores.value) {

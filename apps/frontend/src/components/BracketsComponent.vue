@@ -15,6 +15,7 @@ const code = computed(() => state.data?.match_code);
 </script>
 
 <template>
+  <!-- REVIEW(csl-2027) [#25 | INFO | rule-deferred | scope:csl] 6강(`M1`~`M5`) 고정 테이블 브래킷 하드코딩. 2027 대회 포맷(Day 1 결정전 / Day 2 본선) 확정 후 데이터 기반 동적 브래킷으로 일반화 검토 -->
   <div class="master-brackets" ref="masterRef">
     <table>
       <tbody>

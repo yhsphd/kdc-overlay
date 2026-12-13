@@ -44,6 +44,9 @@ const mapHistory = computed(() => {
     return defaultValue;
   }
 
+  // REVIEW(csl-2027) [#15 | CRITICAL | bug | scope:csl] `history` computed ref의 `.value` 누락
+  //   현상: `history[map.value.map_id]`가 항상 undefined를 반환해 `ScoreDiffGraph`에 빈 배열 `[]`만 전달됨 (2025 현장 점수차 그래프 장애 원인)
+  //   제안: `return history.value?.[map.value?.map_id] ?? defaultValue;`로 수정
   return history[map.value.map_id] ? history[map.value.map_id] : defaultValue;
 });
 </script>

@@ -1,3 +1,6 @@
+// REVIEW(csl-2027) [#07 | MEDIUM | deps/security | scope:core] 레거시 `websocket` 패키지(^1.0.34) 장기 미유지보수
+//   현상: 수년 전 유지보수가 중단된 `websocket`에 의존 중이며 Node 24는 표준 `WebSocket`을 네이티브 내장함
+//   제안: Node 24 내장 `WebSocket` 또는 `ws` 패키지로 교체 (Milestone 3의 `tosu` v2 `/websocket/v2` 전환 시 함께 정리 가능)
 const { w3cwebsocket: WebSocket } = require("websocket");
 const { v2 } = require("osu-api-extended");
 const path = require("path");
@@ -136,6 +139,9 @@ class GosumemoryManager {
       },
     });
 
+    // REVIEW(csl-2027) [#09 | MEDIUM | async | scope:core] `taskDone` 비동기 플래그 데드코드 버그
+    //   현상: `let taskDone = true` 설정 후 비동기 `.then()` 내부에서 `taskDone = false`를 변경하므로, 바로 아래 `if (taskDone) this.mapIdTemp = data.menu.bm.id`가 항상 동기적으로 true 실행되어 osu!api 일시 실패 시 재조회되지 않음
+    //   제안: `this.fetchingMapId` 가드를 두고 `.then()`에서 `sr` 확보 시에만 `this.mapIdTemp = mapId` 갱신, `.finally()`에서 가드 해제
     // Get original sr from the api
     if (this.mapIdTemp !== data.menu.bm.id) {
       // Beatmap changed

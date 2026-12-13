@@ -3,6 +3,9 @@ import AnalysisBox from "@/components/Boxes/AnalysisBox.vue";
 import { colors, intObjectToArray, osuPfpUrl } from "@/assets/utils";
 import { useOverlayDataStore } from "@/stores/socket";
 import { computed } from "vue";
+// REVIEW(csl-2027) [#24 | MEDIUM | arch | scope:csl] `badges_separated.csv`가 프론트엔드 번들에 정적 포함(`?raw`)됨
+//   현상: 선수 목록이나 업적 텍스트 1줄만 수정해도 프론트엔드를 다시 빌드·복사해야 함
+//   제안: `people.csv`처럼 백엔드 `runtime/`에서 로드하여 세션 또는 REST API(`/api/badges`)로 서빙하도록 분리
 import badgesCSV from "@/assets/badges_separated.csv?raw";
 
 const state = useOverlayDataStore();
