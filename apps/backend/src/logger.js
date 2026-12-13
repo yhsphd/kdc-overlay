@@ -3,10 +3,9 @@ const { format } = require("date-fns");
 const fs = require("fs");
 const path = require("path");
 
-function initializeLogger(logLevel) {
-  const logDir = path.join(process.cwd(), "logs");
+function initializeLogger(logLevel, logDir = path.join(process.cwd(), "logs")) {
   if (!fs.existsSync(logDir)) {
-    fs.mkdirSync(logDir);
+    fs.mkdirSync(logDir, { recursive: true });
   }
   const logFileName = path.join(logDir, `overlay_${format(new Date(), "yyyy-MM-dd_HH-mm-ss")}.log`);
 

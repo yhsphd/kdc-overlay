@@ -2,11 +2,12 @@ const { v2, auth } = require("osu-api-extended");
 const path = require("path");
 const logger = require("winston");
 
-const osuApiTokenCachePath = path.join(process.cwd(), "credentials_osuapi.json");
-
 const consolePrefix = "[osu!api] ";
 
 async function initializeOsuApi(config) {
+  const osuApiTokenCachePath =
+    config.paths?.osuApiTokenCache || path.join(process.cwd(), "credentials_osuapi.json");
+
   try {
     await auth.login({
       type: "v2",

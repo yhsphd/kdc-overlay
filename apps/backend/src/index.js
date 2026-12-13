@@ -21,13 +21,15 @@ Usage:
   csl-overlay -v | --version
 
 Options:
-  -h --help     Show this screen.
-  -v --version  Show version.
+  -d --data-dir <dir>  Directory for configs, credentials, runtime data, and logs (default: cwd)
+  -h --help            Show this screen.
+  -v --version         Show version.
 `;
 
 const argv = parseArgs(process.argv.slice(2), {
-  alias: { h: "help", v: "version" },
+  alias: { d: "data-dir", h: "help", v: "version" },
   boolean: ["help", "version"],
+  string: ["data-dir"],
 });
 
 async function entry() {
@@ -52,8 +54,13 @@ async function entry() {
   }
 
   // Main setup (always runs before any command)
-  const configFilePath = path.join(process.cwd(), "config.yaml");
-  const streamConfigPath = path.join(process.cwd(), "config_stream.yaml");
+  const dataDir = path.resolve(argv["data-dir"] || process.env.OVERLAY_DATA_DIR || process.cwd());
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+
+  const configFilePath = path.join(dataDir, "config.yaml");
+  const streamConfigPath = path.join(dataDir, "config_stream.yaml");
   const configFileExists = fs.existsSync(configFilePath);
   const streamConfigFileExists = fs.existsSync(streamConfigPath);
   const firstRun = !(configFileExists && streamConfigFileExists);
@@ -83,21 +90,23 @@ async function entry() {
   // We can load config
   const config = yaml.load(fs.readFileSync(configFilePath, { encoding: "utf8", flag: "r" }));
   config.paths = {
-    cwd: process.cwd(),
+    dataDir,
     configFile: configFilePath,
     streamConfig: streamConfigPath,
-    mappool: path.join(process.cwd(), "mappool.json"),
-    mappoolCsv: path.join(process.cwd(), "mappool.csv"),
-    peopleCsv: path.join(process.cwd(), "people.csv"),
-    credentials: path.join(process.cwd(), "credentials.json"),
+    mappool: path.join(dataDir, "mappool.json"),
+    mappoolCsv: path.join(dataDir, "mappool.csv"),
+    peopleCsv: path.join(dataDir, "people.csv"),
+    credentials: path.join(dataDir, "credentials.json"),
+    osuApiTokenCache: path.join(dataDir, "credentials_osuapi.json"),
+    logs: path.join(dataDir, "logs"),
   };
 
-  initializeLogger(config.logLevel);
+  initializeLogger(config.logLevel, config.paths.logs);
   await initializeOsuApi(config);
 
   // Mappoolgen script
   if (command === "mappoolgen") {
-    mappoolgen();
+    mappoolgen(config);
     return;
   }
 

@@ -9,12 +9,6 @@ const { SlottedSheetsFetcher } = require("./sheetsApi");
 const cslSheetAdapter = require("./cslSheetAdapter");
 const { getRandomInt } = require("../../../utils");
 
-const auth = new google.auth.GoogleAuth({
-  keyFile: path.join(process.cwd(), "credentials.json"),
-  scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
-});
-const sheets = google.sheets({ version: "v4", auth });
-
 const interval = 1500;
 const consolePrefix = "[Spreadsheets] ";
 
@@ -33,6 +27,11 @@ class SpreadsheetManager {
     this.matchInfo = [];
     this.allTeams = [];
     this.matchSchedule = ""; // CSL - Keep sheet's schedule separated with actual schedule in session
+    const auth = new google.auth.GoogleAuth({
+      keyFile: config.paths?.credentials || path.join(process.cwd(), "credentials.json"),
+      scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+    });
+    const sheets = google.sheets({ version: "v4", auth });
     this.fetcher = new SlottedSheetsFetcher(sheets, config.sheet);
   }
 

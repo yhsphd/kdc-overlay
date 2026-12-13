@@ -10,9 +10,12 @@ function isMD5(inputString) {
   return /[a-fA-F0-9]{32}/.test(inputString);
 }
 
-async function mappoolgen() {
+async function mappoolgen(config) {
+  const mappoolCsvPath = config?.paths?.mappoolCsv || "./mappool.csv";
+  const mappoolJsonPath = config?.paths?.mappool || "./mappool.json";
+
   const mappoolCSV = fs
-    .readFileSync("./mappool.csv", { encoding: "utf8", flag: "r" })
+    .readFileSync(mappoolCsvPath, { encoding: "utf8", flag: "r" })
     .trim()
     .split(/\r?\n/);
 
@@ -114,7 +117,7 @@ async function mappoolgen() {
     mappool.push(mapData);
   }
 
-  fs.writeFileSync("./mappool.json", JSON.stringify({ mappool }, null, 2));
+  fs.writeFileSync(mappoolJsonPath, JSON.stringify({ mappool }, null, 2));
   logger.info("mappool.json created successfully!");
 }
 

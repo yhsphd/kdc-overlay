@@ -13,7 +13,7 @@ class CslHistoryRecorder {
   }
 
   getHistoryFilePath(matchCode = this.session.match_code) {
-    const baseDir = this.config.paths?.cwd || process.cwd();
+    const baseDir = this.config.paths?.dataDir || process.cwd();
     return path.join(baseDir, `history.${matchCode}.json`);
   }
 
