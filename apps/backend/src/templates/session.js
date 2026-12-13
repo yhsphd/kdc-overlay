@@ -59,6 +59,9 @@ exports = module.exports = {
   progress: {
     phase: "",
     curmap: 0,
+    first_pick: 0,
+    first_ban: 0,
+    order: [],
     phases: [
       {
         label: "",
@@ -71,5 +74,6 @@ exports = module.exports = {
     people: {},
     teams: [],
     matches: {},
+    history: {},
   },
 };

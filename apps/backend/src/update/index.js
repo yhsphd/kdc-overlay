@@ -38,9 +38,13 @@ class DataUpdater {
   }
 
   setup() {
+    // Load initial config synchronously before managers start polling
+    this.loadStreamConfig();
+    this.loadManualMappool();
+
     // Load streamConfig values and try to get mappool data from mappool.json
     // Update data whenever the files are changed
-    chokidar.watch(this.config.paths.streamConfig).on("all", () => this.loadStreamConfig());
+    chokidar.watch(this.config.paths.streamConfig).on("change", () => this.loadStreamConfig());
     chokidar.watch(this.config.paths.mappool).on("all", () => this.loadManualMappool());
   }
 
@@ -67,6 +71,7 @@ class DataUpdater {
       schedule: streamConfig.schedule,
       stream_title: streamConfig.title,
     });
+    this.managers.gosumemory.historyRecorder.loadHistoryFile(streamConfig.match_code);
   }
 
   loadManualMappool() {

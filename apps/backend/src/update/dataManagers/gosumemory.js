@@ -7,6 +7,8 @@ const logger = require("winston");
 // eslint-disable-next-line no-unused-vars
 const difficultyCalculator = require("../../utils/difficultyCalculator");
 
+const { CslHistoryRecorder } = require("./cslHistory");
+
 const consolePrefix = "[Gosumemory] ";
 
 class GosumemoryManager {
@@ -20,6 +22,7 @@ class GosumemoryManager {
     this.mapIdTemp = 0;
     this.modsTemp = -1;
     this.timeout = null;
+    this.historyRecorder = new CslHistoryRecorder(config, session);
   }
 
   init() {
@@ -136,6 +139,7 @@ class GosumemoryManager {
     // Get original sr from the api
     if (this.mapIdTemp !== data.menu.bm.id) {
       // Beatmap changed
+      this.historyRecorder.onBeatmapChanged(data.menu.bm.id);
       let taskDone = true;
 
       if (data.menu.bm.id) {
@@ -223,7 +227,12 @@ class GosumemoryManager {
       ];
 
       // Get IPCstate
-      this.session.progress.state = data.tourney.manager.ipcState;
+      if (this.session.progress.state !== data.tourney.manager.ipcState) {
+        this.historyRecorder.onIpcStateChanged(data.tourney.manager.ipcState, data);
+        this.session.progress.state = data.tourney.manager.ipcState;
+      }
+
+      this.historyRecorder.onTick(data);
     }
 
     // We are now connected as we received data just now

@@ -6,7 +6,8 @@ const eaw = require("eastasianwidth");
 const logger = require("winston");
 
 const { SlottedSheetsFetcher } = require("./sheetsApi");
-const { getRandomInt, get2dValue } = require("../../../utils");
+const cslSheetAdapter = require("./cslSheetAdapter");
+const { getRandomInt } = require("../../../utils");
 
 const auth = new google.auth.GoogleAuth({
   keyFile: path.join(process.cwd(), "credentials.json"),
@@ -44,6 +45,13 @@ class SpreadsheetManager {
       });
     };
 
+    const cslUpdateOtherMatchesLoop = () => {
+      cslSheetAdapter.updateOtherMatches(this.fetcher, this.session, getColumnLabels).then(() => {
+        setTimeout(cslUpdateOtherMatchesLoop, interval + getRandomInt(100));
+      });
+    };
+
+    cslUpdateOtherMatchesLoop();
     updateMatchInfoLoop();
   }
 
@@ -65,7 +73,6 @@ class SpreadsheetManager {
 
     const labels = getColumnLabels(rows[0]);
 
-    const allTeamsData = [];
     const teamsData = new Array(teams.length);
 
     for (let i = 1; i < rows.length; i++) {
@@ -82,7 +89,6 @@ class SpreadsheetManager {
 
       if (!teamData) continue;
 
-      allTeamsData.push(teamData);
       if (teams.includes(parseInt(rows[i][labels.Index])))
         teamsData[teams.indexOf(parseInt(rows[i][labels.Index]))] = teamData;
     }
@@ -103,9 +109,9 @@ class SpreadsheetManager {
       }
     }
 
-    this.allTeams = allTeamsData;
+    this.allTeams = cslSheetAdapter.buildCslAllTeams(rows, labels);
     this.session.teams = teamsData;
-    this.session.CSL.teams = allTeamsData;
+    this.session.CSL.teams = this.allTeams;
     logger.info(consolePrefix + `Found teams ${teams} on sheet!`);
   }
 
@@ -117,17 +123,14 @@ class SpreadsheetManager {
     const rows = this.matchInfo;
 
     logger.info(consolePrefix + `Found match <${this.session.match_code}> on sheet!`);
-    const teamNums = [
-      parseInt(get2dValue.byRange(rows, "P4")),
-      parseInt(get2dValue.byRange(rows, "P14")),
-    ];
+    const teamNums = cslSheetAdapter.parseMatchTeamNums(rows);
     logger.verbose(consolePrefix + "Going to query teams " + teamNums);
 
     await this.updateTeams(teamNums);
     await this.updateMappool(this.session.mappool_name);
 
-    const streamTitle = get2dValue.byRange(rows, "J3");
-    const titleLen = eaw.length(streamTitle);
+    const streamTitle = cslSheetAdapter.getStreamTitle(rows) || "";
+    const titleLen = Math.max(eaw.length(streamTitle), 2);
     const lines = [];
 
     lines.push("┌" + "─".repeat(titleLen - 2) + "┐");
@@ -139,7 +142,7 @@ class SpreadsheetManager {
         "Stream title generated. Copy & paste the following to your streamer dashboard:\n" +
         lines.join("\n")
     );
-    this.session.stream_title = get2dValue.byRange(rows, "W2"); // CSL
+    this.session.stream_title = streamTitle;
   }
 
   async updateMappool(mappoolName) {
@@ -203,52 +206,7 @@ class SpreadsheetManager {
     const rows = res.values; // Got data from the sheet
 
     this.matchInfo = rows;
-
-    this.session.bracket = get2dValue.byRange(rows, "P30");
-    this.session.mappool_name = get2dValue.byRange(rows, "P31");
-    this.session.bo = parseInt(get2dValue.byRange(rows, "P32"));
-    this.session.schedule = get2dValue.byRange(rows, "P33");
-
-    // Get Match Progress Data
-    const rawProgressData = get2dValue.byRange(rows, "U2:V");
-
-    this.session.progress.phase = rawProgressData[0][1];
-    this.session.progress.curmap = rawProgressData[1][1];
-
-    const pickDataLimit = ((bo) => {
-      if (bo === 9) {
-        return 12;
-      } else if (bo === 11) {
-        return 14;
-      } else if (bo === 13) {
-        return 16;
-      } else {
-        return 0;
-      }
-    })(this.session.bo); // 각 bo에 대한 TB 제외한 픽/밴 수
-    let phases = [];
-    let phaseData = null; // 파싱 중인 phase data
-    for (let i = 10; i < rawProgressData.length; i++) {
-      // 10번 행부터 픽/밴 데이터
-      if (!rawProgressData[i][1]) break; // 데이터 없으면 파싱 종료
-
-      if (i >= 10 + pickDataLimit && rawProgressData[i][0] !== "TB") continue; // pickDataLimit 도달하면 스킵; 마지막 TB만 파싱
-
-      if (rawProgressData[i][0].length > 0) {
-        // phaseData 초기화 및 배열에 바로 참조 추가
-        phaseData = {
-          label: rawProgressData[i][0],
-          order: [],
-        };
-        phases.push(phaseData);
-      }
-
-      if (phaseData) {
-        phaseData.order.push(JSON.parse(rawProgressData[i][1]));
-      }
-    }
-    // session에 적용
-    this.session.progress.phases = phases;
+    this.matchSchedule = cslSheetAdapter.applyMatchInfo(this.session, rows);
   }
 }
 
