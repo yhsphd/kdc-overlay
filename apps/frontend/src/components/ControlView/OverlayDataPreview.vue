@@ -1,7 +1,7 @@
 <script setup>
 import { useOverlayDataStore } from "@/stores/socket";
 import { JsonViewer } from "vue3-json-viewer";
-import "vue3-json-viewer/dist/index.css";
+import "vue3-json-viewer/dist/vue3-json-viewer.css";
 
 const state = useOverlayDataStore();
 </script>

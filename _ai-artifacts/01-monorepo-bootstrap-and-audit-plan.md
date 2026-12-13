@@ -88,23 +88,25 @@ upstream/main (v2026.3.0, 0a6011b)
 ## 5. Milestone 1 세부 작업 범위 (이번에 실행할 항목)
 
 ### Step 1.1 — 브랜치 생성 및 Git 비노출 가드
-- [ ] 현재 로컬 설정 파일(`config.js`, `streamConfig.js`, `credentials.json`, `mappool.json`, `history.M1.json`, `people.csv`, `badges*.csv`, `players.*`, `_ai-artifacts/`) 유실 방지를 위해 백업 확인 (gitignored untracked 파일은 브랜치 전환 시 유지되나, `main`과 경로 충돌 여부 사전 점검)
-- [ ] `main` (`0a6011b`)에서 `csl-2027` 브랜치 생성
-- [ ] `.gitignore`에 `_ai-artifacts/local-refs.md` 및 CSL 런타임/시크릿 파일 목록 반영, `.github/workflows/release.yml` 제거(1인 운영 기준 CI/CD 제외)
+- [x] 현재 로컬 설정 파일(`config.js`, `streamConfig.js`, `credentials.json`, `mappool.json`, `history.M1.json`, `people.csv`, `badges*.csv`, `players.*`, `_ai-artifacts/`) 유실 방지를 위해 백업 확인 (gitignored untracked 파일은 브랜치 전환 시 유지되나, `main`과 경로 충돌 여부 사전 점검)
+- [x] `main` (`0a6011b`)에서 `csl-2027` 브랜치 생성 (실수 푸시 방지를 위해 `origin/main` upstream 추적 해제 완료)
+- [x] `.gitignore`에 `_ai-artifacts/local-refs.md` 및 CSL 런타임/시크릿 파일 목록 반영, `.github/workflows/release.yml` 제거(1인 운영 기준 CI/CD 제외)
 
 ### Step 1.2 — 모노레포 CSL 이식 (1차 기동 가능 상태)
-- [ ] 루트 `package.json`, `apps/backend/package.json`의 패키지명/설명/스크립트를 `@csl/backend`, `@csl/frontend`, `csl-overlay`로 정리
-- [ ] `apps/frontend`의 KDC 프론트엔드 파일 제거 후 `../csl-overlay-front` 내용을 단일 커밋으로 이관 (`vite.config.js`, `package.json`의 `@csl/frontend` 네이밍, 워크스페이스 스크립트 `clean`/`lint`/`format` 정렬)
-- [ ] `apps/backend/src/entry.js`에 Vue Router SPA fallback 라우트 추가 (`/api`, `/json`, `/socket.io` 제외한 GET 요청 → `public/index.html`)
-- [ ] 로컬 전용 `config.yaml`, `config_stream.yaml` 생성 (기존 `config.js`, `streamConfig.js` 설정 이관, git 미추적 유지)
+- [x] 루트 `package.json`, `apps/backend/package.json`의 패키지명/설명/스크립트를 `@csl/backend`, `@csl/frontend`, `csl-overlay`로 정리
+- [x] `apps/frontend`의 KDC 프론트엔드 파일 제거 후 `../csl-overlay-front` 내용을 단일 커밋으로 이관 (`vite.config.js`, `package.json`의 `@csl/frontend` 네이밍, 워크스페이스 스크립트 `clean`/`lint`/`format` 정렬)
+- [x] `apps/backend/src/entry.js`에 Vue Router SPA fallback 라우트 추가 (`/api`, `/json`, `/socket.io` 제외한 GET 요청 → `public/index.html`)
+- [x] 로컬 전용 `apps/backend/config.yaml`, `apps/backend/config_stream.yaml` 생성 (기존 `config.js`, `streamConfig.js` 설정 이관, git 미추적 유지)
 
 ### Step 1.3 — CSL 백엔드 호환 복원 (기존 시트·룰 알고리즘 그대로 유지)
-- [ ] 기존 `Circles-in-SEOUL` (`fb468c4`)에서 업스트림이 revert했던 CSL 고유 백엔드 기능을 **별도 모듈 경계**를 지켜 복원:
+- [x] 기존 `Circles-in-SEOUL` (`fb468c4`)에서 업스트림이 revert했던 CSL 고유 백엔드 기능을 **별도 모듈 경계**를 지켜 복원:
   - `session.CSL` (`people`, `teams`, `matches`, `history`) 스키마
-  - 기존 CSL 시트 어댑터 (`N4`/`S4`/`W2`~`W7`, `B3:C`, `Schedule` 타 경기 폴링, `matchSchedule`/`stream_title` 제어 분리 — **기존 알고리즘 수정 보류**)
-  - `ControlManager`의 `people.csv` 감시 및 `titleUpdate` / `scheduleUpdate` / `showPersonCards` 핸들러
-  - `GosumemoryManager`의 `history.<match_code>.json` 기록 모듈 (점수차 그래프 재활성화 대비)
-- [ ] 루트 `npm install` → `npm run dev` 및 `npm run build` 스모크 테스트 (백엔드 기동 + 프론트엔드 9개 씬 + `/control` 렌더링 확인)
+  - 기존 CSL 시트 어댑터 (`apps/backend/src/update/dataManagers/spreadsheet/cslSheetAdapter.js`: `N4`/`S4`/`W2`~`W7`, `B3:C`, `Schedule` 타 경기 폴링, `matchSchedule`/`stream_title` 제어 분리 — **기존 알고리즘 수정 보류**)
+  - `ControlManager`의 `people.csv` 감시 및 `titleUpdate` / `scheduleUpdate` / `showPersonCards` 핸들러 (업스트림에 이미 유지 확인)
+  - `GosumemoryManager`의 `history.<match_code>.json` 기록 모듈 (`apps/backend/src/update/dataManagers/cslHistory.js`)
+- [x] 루트 `npm install` → `npm run lint` (2/2 통과) 및 개발 기동 스모크 테스트 완료 *(실측 확인 사항 2건 아래 참고)*
+  - `apps/frontend` `vite build` 시 gitignore 대상 상용 폰트(`apps/frontend/src/assets/fonts/Novecento/Novecento UltraBold.woff2`) 미배치로 `ENOENT` 발생 → 폰트 파일 배치 필요 (`vite dev` 및 라우트 `/`, `/control`, `/overlay/banpick` 200 OK 확인됨)
+  - 백엔드 기동 시 `osu!api v2` 인증·`history.M1.json`·`mappool.json` 로드 및 `:3000` 기동 성공 후, 기존 2023년 `credentials.json` 서비스 계정이 `400 invalid_grant: account not found` 반환 → `SpreadsheetManager` `.catch()` 미구현으로 프로세스 크래시 재현 확인(Step 1.4 리뷰 대상)
 
 ### Step 1.4 — 코드베이스 전역 인라인 리뷰 주석 생성 (`REVIEW(csl-2027)`)
 - [ ] 실제 로직 코드는 건드리지 않고, 아래 항목들에 대해 정확한 파일/라인 위치에 `// REVIEW(csl-2027)` 주석 삽입 + `_ai-artifacts/review-index.md` 인덱스 생성:
