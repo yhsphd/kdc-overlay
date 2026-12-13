@@ -109,10 +109,11 @@ upstream/main (v2026.3.0, 0a6011b)
   - 백엔드 기동 시 `osu!api v2` 인증·`history.M1.json`·`mappool.json` 로드 및 `:3000` 기동 성공 후, 기존 2023년 `credentials.json` 서비스 계정이 `400 invalid_grant: account not found` 반환 → `SpreadsheetManager` `.catch()` 미구현으로 프로세스 크래시 재현 확인(Step 1.4 리뷰 대상)
 
 ### Step 1.4 — 코드베이스 전역 인라인 리뷰 주석 생성 (`REVIEW(csl-2027)`)
-- [ ] 실제 로직 코드는 건드리지 않고, 아래 항목들에 대해 정확한 파일/라인 위치에 `// REVIEW(csl-2027)` 주석 삽입 + `_ai-artifacts/review-index.md` 인덱스 생성:
-  - **프론트엔드 버그 (`scope:csl`)**: `ResultDiffComponent.vue`, `MapBox.vue`, `ScoreDiffGraph.vue`, `PostmatchScene.vue`, `CountdownScene.vue`, `IngameBar.vue`, `IngameBottomBar.vue`, `utils.js`(`pageSwitcher`), 씬별 `onUnmounted` 누락
-  - **백엔드 공통 결함/보안 (`scope:core`)**: `sheetsApi.js` `"range"` 오타, `get2dValue.js` 미정의 함수, `SpreadsheetManager` 폴링 `.catch()` 누락, `Fb2kManager` 루프백 폴링 및 `.catch()` 누락, `api/fb2k` `albumart` 404 미반환, `gosumemory.js` 동기 `writeFileSync` 위험, `ip`/`websocket` 의존성 및 `pkg.assets` `credentials.json` 노출, `cors: "*"` + 컨트롤 무인증
-  - **시트/룰 보류 피드백 (`rule-deferred`)**: `Mappool` 4컬럼 스키마(`mappool.json` 의존), `Schedule` `M1`~`M5` 하드코딩 및 고정 `slice` 인덱스, `Teams` 1v1 구조 정리 제안
+- [x] 실제 로직 코드는 건드리지 않고, 아래 항목들(총 25개 이슈 / 34개 위치)에 대해 정확한 파일/라인 위치에 `// REVIEW(csl-2027)` 주석 삽입 + `_ai-artifacts/review-index.md` 인덱스 생성:
+  - **프론트엔드 버그 (`scope:csl`)**: `ResultDiffComponent.vue`, `MapBox.vue`, `ScoreDiffGraph.vue`, `PostmatchScene.vue`, `CountdownScene.vue`, `IngameBar.vue`, `IngameBottomBar.vue`, `utils.js`(`deepMerge`/`pageSwitcher`), 씬별 `onUnmounted` 누락, `base.css`, `AnalysisScene.vue`
+  - **백엔드 공통 결함/보안 (`scope:core`)**: `sheetsApi.js` `"range"` 오타, `SpreadsheetManager` 폴링 `.catch()` 누락, `foo_controlserver` x64 미지원 → `foo_beefweb` `/api/artwork/current` 단일화(실측 검증 완료), `Fb2kManager` 루프백 폴링 및 `.catch()` 누락, `gosumemory.js` `taskDone` 데드코드, `cslHistory.js` 동기 `writeFileSync` 위험, `ip`/`websocket` 의존성 및 `pkg.assets` `credentials.json` 노출, `cors: "*"` + 컨트롤 무인증, 100ms 풀 브로드캐스트 병목
+  - **시트/룰 보류 피드백 (`rule-deferred`)**: `Mappool` 4컬럼 스키마(`mappool.json` 의존), `Schedule` `M1`~`M5` 하드코딩 및 고정 `slice` 인덱스, `Teams` 1v1 구조 정리, `BracketsComponent`/`order.js` 룰 하드코딩
+  - **격리 커밋 분리**: 인덱스/계획서(`docs(csl):`)와 소스 주석(`chore(review): ... [DO NOT MERGE]`)을 별도 커밋으로 격리 완료
 
 ---
 
