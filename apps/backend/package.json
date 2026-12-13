@@ -7,7 +7,7 @@
   "description": "",
   "main": "src/index.js",
   "scripts": {
-    "dev": "node src/index.js",
+    "dev": "node src/index.js --data-dir ../../runtime",
     "test": "echo \"Error: no test specified\" && exit 1",
     "clean": "rimraf dist/ && rimraf public/",
     "copy-front": "shx rm -rf public && shx mkdir -p public && shx cp -r ../frontend/dist/* public/",

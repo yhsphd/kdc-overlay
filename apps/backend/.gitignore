@@ -10,19 +10,7 @@ public/*
 logs/
 *.log
 
-# Local env files/Secrets
+# Local secrets/configs (if run directly without --data-dir)
 .env
-credentials.json
-credentials_osuapi.json
-
-# Local configs (if any)
-config.yaml
-config_stream.yaml
-mappool.csv
-mappool.json
-people.csv
-history.*.json
-badges.csv
-badges_separated.csv
-players.csv
-players.json
+credentials*.json
+config*.yaml
