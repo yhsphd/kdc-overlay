@@ -1,5 +1,5 @@
 {
-  "name": "@kdc/backend",
+  "name": "@csl/backend",
   "engines": {
     "node": "24"
   },
@@ -11,7 +11,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "clean": "rimraf dist/ && rimraf public/",
     "copy-front": "shx rm -rf public && shx mkdir -p public && shx cp -r ../frontend/dist/* public/",
-    "build": "npm run copy-front && rimraf dist/ && pkg --compress GZip --output ../../dist/kdc-overlay.exe . && echo @echo off > ../../dist/kdc-overlay.cmd && echo kdc-overlay.exe >> ../../dist/kdc-overlay.cmd && echo pause >> ../../dist/kdc-overlay.cmd && echo @echo off > ../../dist/generate-mappool.cmd && echo kdc-overlay.exe mappoolgen >> ../../dist/generate-mappool.cmd && echo pause >> ../../dist/generate-mappool.cmd",
+    "build": "npm run copy-front && rimraf dist/ && pkg --compress GZip --output ../../dist/csl-overlay.exe . && echo @echo off > ../../dist/csl-overlay.cmd && echo csl-overlay.exe >> ../../dist/csl-overlay.cmd && echo pause >> ../../dist/csl-overlay.cmd && echo @echo off > ../../dist/generate-mappool.cmd && echo csl-overlay.exe mappoolgen >> ../../dist/generate-mappool.cmd && echo pause >> ../../dist/generate-mappool.cmd",
     "postinstall": "patch-package",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -38,7 +38,7 @@
     "winston": "^3.17.0"
   },
   "devDependencies": {
-    "@kdc/frontend": "*",
+    "@csl/frontend": "*",
     "@eslint/js": "^9.24.0",
     "@rushstack/eslint-patch": "^1.11.0",
     "@yao-pkg/pkg": "^6.3.2",

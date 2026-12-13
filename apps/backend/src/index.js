@@ -9,16 +9,16 @@ const { initializeOsuApi } = require("./osuApi");
 const { start } = require("./entry");
 const { mappoolgen } = require("./scripts/mappoolgen");
 
-const VERSION = "KDC Overlay v2026.3.0";
+const VERSION = "CSL Overlay v2027.0.0";
 const HELP = `
-kdc-overlay
-Duo Cup: KOREA 2026 Broadcasting Tool
+csl-overlay
+Circles in SEOUL 2027 Broadcasting Tool
 
 Usage:
-  kdc-overlay                   # Runs the program.
-  kdc-overlay mappoolgen        # Generates mappool.json file from mappool.csv.
-  kdc-overlay -h | --help
-  kdc-overlay -v | --version
+  csl-overlay                   # Runs the program.
+  csl-overlay mappoolgen        # Generates mappool.json file from mappool.csv.
+  csl-overlay -h | --help
+  csl-overlay -v | --version
 
 Options:
   -h --help     Show this screen.
@@ -83,6 +83,7 @@ async function entry() {
   // We can load config
   const config = yaml.load(fs.readFileSync(configFilePath, { encoding: "utf8", flag: "r" }));
   config.paths = {
+    cwd: process.cwd(),
     configFile: configFilePath,
     streamConfig: streamConfigPath,
     mappool: path.join(process.cwd(), "mappool.json"),

@@ -1,9 +1,9 @@
 {
-  "name": "kdc-overlay",
+  "name": "csl-overlay",
   "private": true,
-  "version": "2026.3.0",
+  "version": "2027.0.0",
   "packageManager": "npm@11.12.1",
-  "description": "Duo Cup: Korea streaming overlay",
+  "description": "Circles in SEOUL 2027 streaming overlay",
   "workspaces": [
     "apps/*"
   ],
