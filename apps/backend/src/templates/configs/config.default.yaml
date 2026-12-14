@@ -21,6 +21,3 @@ fb2k:
   beefweb:
     host: "127.0.0.1"
     port: 8880
-  controlserver:
-    host: "127.0.0.1"
-    port: 3333

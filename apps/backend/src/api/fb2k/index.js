@@ -1,16 +1,11 @@
+const { Readable } = require("node:stream");
 const express = require("express");
 
-const { controlserverInterface } = require("./controlserver");
 const { beefwebInterface } = require("./beefweb");
 
 class Fb2kApi {
   constructor(fb2kConfig) {
     this.router = express.Router();
-    // REVIEW(csl-2027) [#03 | HIGH | bug/compat | scope:core] `foo_controlserver`는 foobar2000 x64 미지원 + `albumart` 없을 때 응답 미종료(hang)
-    //   현상: x64 foobar2000에서 `foo_controlserver`(:3333)가 동작하지 않아 5초마다 연결 에러 발생. 또한 `this.controlserver.albumart`가 null일 때 `/albumart` 요청이 응답 없이 영구 대기함
-    //   실측 확인 (foobar2000 2.25.10 + foo_beefweb 0.10): `GET http://${host}:${port}/api/artwork/current` (및 `/api/artwork/{playlistId}/{itemIndex}`)가 `200 OK`와 실제 `Content-Type`(image/jpeg 등)을 반환
-    //   제안: `controlserver.js` 및 `config.yaml`의 `fb2k.controlserver` 설정을 제거하고, `beefwebInterface`의 `getArtwork()`로 `/albumart` 프록시 통합 + 아트워크 부재 시 `res.status(404).end()` 반환
-    this.controlserver = new controlserverInterface(fb2kConfig.controlserver);
     this.beefweb = new beefwebInterface(fb2kConfig.beefweb);
 
     this.setup();
@@ -33,15 +28,25 @@ class Fb2kApi {
         });
     });
 
-    this.router.get("/albumart", (req, res) => {
-      // REVIEW(csl-2027) [#03 | HIGH | bug/compat | scope:core] `albumart` 부재 시 else 분기 누락으로 HTTP 요청 영구 대기 (위 `foo_beefweb` `/api/artwork/current` 프록시로 교체 권장)
-      if (this.controlserver.albumart) {
-        const img = Buffer.from(this.controlserver.albumart, "base64");
-        res.writeHead(200, {
-          "Content-Type": "image/png",
-          "Content-Length": img.length,
-        });
-        res.end(img);
+    this.router.get("/albumart", async (req, res) => {
+      try {
+        const upstream = await this.beefweb.getArtworkResponse();
+
+        if (!upstream.ok || !upstream.body) {
+          return res.status(upstream.status === 404 ? 404 : 502).end();
+        }
+
+        // 원본 Content-Type(image/jpeg, image/png 등) 및 길이 전달
+        const contentType = upstream.headers.get("content-type");
+        const contentLength = upstream.headers.get("content-length");
+        if (contentType) res.setHeader("Content-Type", contentType);
+        if (contentLength) res.setHeader("Content-Length", contentLength);
+
+        res.status(upstream.status);
+        Readable.fromWeb(upstream.body).pipe(res);
+      } catch {
+        // foobar2000 미실행 또는 타임아웃 시 hang 방지
+        res.status(502).end();
       }
     });
   }

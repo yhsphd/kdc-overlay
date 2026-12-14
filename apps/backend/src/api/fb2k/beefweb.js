@@ -11,6 +11,12 @@ class beefwebInterface {
 
     return res.json();
   }
+
+  async getArtworkResponse() {
+    return fetch(`http://${this.host}:${this.port}/api/artwork/current`, {
+      signal: AbortSignal.timeout(3000),
+    });
+  }
 }
 
 exports = module.exports = { beefwebInterface };
