@@ -138,7 +138,11 @@ csl-overlay/
     │       ├── index.js          # CLI 진입점 (server / mappoolgen / mock)
     │       ├── entry.js          # Express + Socket.IO + SPA fallback
     │       ├── logger.js
-    │       ├── osuApi/
+    │       ├── clients/          # 순수 외부 통신 클라이언트 (session 비의존, entry.js에서 DI)
+    │       │   ├── beefweb.js    # foobar2000 Beefweb HTTP / SSE 클라이언트
+    │       │   ├── tosu.js       # tosu v2 WebSocket 클라이언트
+    │       │   ├── sheets.js     # Google Sheets SlottedFetcher 클라이언트
+    │       │   └── osuApi.js     # osu!api v2 클라이언트 (토큰 캐시)
     │       ├── api/
     │       │   ├── fb2k/
     │       │   ├── history.js    # GET /api/history/:matchCode
@@ -205,7 +209,8 @@ csl-overlay/
 - [ ] 보안/의존성 정리 (`ip` → `os.networkInterfaces()`, `websocket` → 네이티브 `WebSocket`/`ws`, `pkg.assets`에서 `credentials.json` 제거, `control` 토큰 검증 추가)
 - [ ] 프론트엔드 6건 버그 수정 (`ResultDiffComponent`, `MapBox`, `ScoreDiffGraph`, `PostmatchScene`, `CountdownScene`, `IngameBar`, `IngameBottomBar`) 및 전체 씬 `onUnmounted` 정리
 
-### Phase 2 — 통신 아키텍처 개편 (`T-10` & 25~28W 최적화)
+### Phase 2 — 통신 · 클라이언트 계층 아키텍처 개편 (`T-10` & 25~28W 최적화)
+- [ ] 백엔드 외부 통신 클라이언트 계층(`src/clients/`) 도입 및 `entry.js` DI 통일 (`beefweb` 루프백 제거 및 SSE 전환 `#04` 포함, `tosu` v2, `sheets`, `osuApi` 경계 분리)
 - [ ] `deepMerge` / `intObjectToArray` 폐기 → `sync` / `live` / `state` / `history` 채널 분리
 - [ ] `tosu` v2 (`/websocket/v2`) 연동 전환 (또는 v1/v2 호환 어댑터) 및 연결 끊김/재연결 상태 UI 강화
 - [ ] `Mappool` 시트 `map_id` 기반 osu!api v2 메타데이터 자동 조회 + 로컬 캐싱 추가 (`mappool.json` 수동 의존 완화)

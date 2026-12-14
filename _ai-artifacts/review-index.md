@@ -19,13 +19,13 @@
 
 | ID | 등급 | 분류 | Scope | 위치 | 요약 |
 | :---: | :---: | :---: | :---: | --- | --- |
-| `#01` | **HIGH** | `async` | `core` | `apps/backend/src/update/dataManagers/spreadsheet/index.js:41` | Google Sheets 폴링 루프 및 `matchChanged()` `.catch()` 누락 (실제 크래시 재현) |
-| `#02` | **HIGH** | `bug` | `core` | `apps/backend/src/update/dataManagers/spreadsheet/sheetsApi.js:15` | `range.includes("!") ? "range"` 문자열 리터럴 오타 |
-| `#03` | **HIGH** | `bug/compat` | `core` | `apps/backend/src/api/fb2k/index.js:9`, `:37` | `foo_controlserver` x64 미지원 + `albumart` 부재 시 영구 대기 → `foo_beefweb` `GET /api/artwork/current` (실측 200 OK)로 단일화 권장 |
-| `#04` | **HIGH** | `async/perf` | `core` | `apps/backend/src/update/dataManagers/fb2k.js:12` | 200ms 자기 서버 HTTP 루프백 폴링 + `.catch()` 누락 → `beefwebInterface` 직접 호출 |
+| `#01` | **HIGH** | `async` | `core` | `apps/backend/src/update/dataManagers/spreadsheet/index.js:41` | ~~Google Sheets 폴링 루프 및 `matchChanged()` `.catch()` 누락~~ **(해결 완료: `4eccbc2`)** |
+| `#02` | **HIGH** | `bug` | `core` | `apps/backend/src/update/dataManagers/spreadsheet/sheetsApi.js:15` | ~~`range.includes("!") ? "range"` 문자열 리터럴 오타~~ **(해결 완료)** |
+| `#03` | **HIGH** | `bug/compat` | `core` | `apps/backend/src/api/fb2k/index.js:9`, `:37` | ~~`foo_controlserver` x64 미지원 + `albumart` 부재 시 영구 대기~~ **(해결 완료: `8f33d7b`)** |
+| `#04` | **HIGH** | `async/perf` | `core` | `apps/backend/src/update/dataManagers/fb2k.js:12` | 200ms 자기 서버 HTTP 루프백 폴링 + `.catch()` 누락 → **`.catch()` 임시 방어 완료, `src/clients/beefweb.js` DI + SSE 전환은 Milestone 3으로 통합 이관** |
 | `#05` | **HIGH** | `security` | `core` | `apps/backend/src/entry.js:17`, `apps/backend/src/update/dataManagers/control/index.js:21` | Socket.IO `cors: "*"` 및 `control` 이벤트 무인증 |
-| `#06` | **HIGH** | `security` | `core` | `apps/backend/src/index.js:99` (`apps/backend/package.json` `pkg.assets`) | `pkg.assets`에 `"credentials.json"` 포함 (exe 내부 프라이빗 키 평문 번들 위험) |
-| `#07` | **MEDIUM** | `deps/security` | `core` | `apps/backend/src/entry.js:3`, `apps/backend/src/update/dataManagers/gosumemory.js:1` | 취약/단종 패키지 `ip`(CVE-2024-29415) → `os.networkInterfaces()`, `websocket` → Node 24 내장 `WebSocket` 또는 `ws` |
+| `#06` | **HIGH** | `security` | `core` | `apps/backend/src/index.js:99` (`apps/backend/package.json` `pkg.assets`) | ~~`pkg.assets`에 `"credentials.json"` 포함~~ **(해결 완료)** |
+| `#07` | **MEDIUM** | `deps/security` | `core` | `apps/backend/src/entry.js:3`, `apps/backend/src/update/dataManagers/gosumemory.js:1` | ~~취약/단종 패키지 `ip` / `websocket`~~ → **Node 내장 `os.networkInterfaces()` / `WebSocket` 교체 완료** |
 | `#08` | **MEDIUM** | `async/perf` | `csl` | `apps/backend/src/update/dataManagers/cslHistory.js:35` | 인게임 1초마다 `fs.writeFileSync` 동기 덮어쓰기 → 비동기 원자적 저장(`tmp` → `rename`) |
 | `#09` | **MEDIUM** | `async` | `core` | `apps/backend/src/update/dataManagers/gosumemory.js:142` | `taskDone` 비동기 플래그 데드코드 버그 (osu!api 실패 시 재조회 불가) |
 | `#10` | **MEDIUM** | `async` | `csl` | `apps/backend/src/update/dataManagers/control/index.js:32` | `people.csv` 감시 `.catch()` 누락 및 `all` 이벤트 중복 실행 |

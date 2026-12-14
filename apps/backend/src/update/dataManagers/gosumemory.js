@@ -1,7 +1,3 @@
-// REVIEW(csl-2027) [#07 | MEDIUM | deps/security | scope:core] 레거시 `websocket` 패키지(^1.0.34) 장기 미유지보수
-//   현상: 수년 전 유지보수가 중단된 `websocket`에 의존 중이며 Node 24는 표준 `WebSocket`을 네이티브 내장함
-//   제안: Node 24 내장 `WebSocket` 또는 `ws` 패키지로 교체 (Milestone 3의 `tosu` v2 `/websocket/v2` 전환 시 함께 정리 가능)
-const { w3cwebsocket: WebSocket } = require("websocket");
 const { v2 } = require("osu-api-extended");
 const path = require("path");
 const fs = require("fs");

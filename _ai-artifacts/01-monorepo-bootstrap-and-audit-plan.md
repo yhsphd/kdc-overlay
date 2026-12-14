@@ -122,9 +122,13 @@ upstream/main (v2026.3.0, 0a6011b)
 - **Milestone 2 — 인라인 리뷰 패치 & 안정화**:
   - 사용자가 `REVIEW(csl-2027)` 항목을 직접 검토·패치 (`(core)` / `(csl)` 커밋 분리)
   - `ScoreDiffGraph` 재활성화 여부 검증, 로컬 Mock / Replay 모드 구축
-- **Milestone 3 — 통신 아키텍처 대개편 (별도 상세 설계서 선행 작성)**:
+- **Milestone 3 — 통신 · 백엔드 계층 아키텍처 대개편 (별도 상세 설계서 선행 작성)**:
+  - 백엔드 외부 통신 클라이언트 계층(`src/clients/`) 도입 및 `entry.js` 기반 DI 통일:
+    - `#04` 통합: `BeefwebClient` (`src/clients/beefweb.js`) 분리, 자기 서버 HTTP 루프백 폴링 제거 및 Beefweb SSE(`/api/query/updates`) 전환
+    - `TosuClient` (`src/clients/tosu.js`) 분리 및 `tosu` v2 (`/websocket/v2`) 전환
+    - `SheetsClient` (`SlottedSheetsFetcher` + `GoogleAuth`) / `OsuApiClient` 계층 정리 (`session` 상태 매니저와 외부 I/O 어댑터 경계 확립)
   - `100ms` 풀 브로드캐스트 & `deepMerge`/`intObjectToArray` 폐기 → `sync` / `live` / `state` / `history` 채널 분리
-  - `tosu` v2 전환 및 `GPD Win Max 2` (TDP 25~28W) 부하·지연(`T-10` < 100ms) 최적화
+  - `GPD Win Max 2` (TDP 25~28W) 부하·지연(`T-10` < 100ms) 최적화
 - **Milestone 4 — CSL 2027 룰·디자인 확정 반영 & 운영 연동**:
   - 운영 팀 확정 2027 시트·룰 반영, 최종 Figma 디자인 적용
   - `Bitfocus Companion` / `MiraBox 293S` 제어 API (`T-17`), 웹캠 폴백, 실장비 Prove Items (`T-10`, `T-17`, `T-26`, `T-27`, `T-28`) 검증

@@ -1,15 +1,25 @@
 const http = require("http");
+const os = require("os");
 const express = require("express");
-// REVIEW(csl-2027) [#07 | MEDIUM | deps/security | scope:core] `ip` 패키지(^2.0.1) 미유지보수 및 보안 이슈(CVE-2024-29415)
-//   현상: 로컬 LAN IP 출력 용도 하나만을 위해 취약 패키지에 의존 중
-//   제안: Node 내장 `os.networkInterfaces()`로 로컬 IPv4 조회 헬퍼를 작성하고 `ip` 의존성 제거
-const ip = require("ip");
 const { Server } = require("socket.io");
 const path = require("path");
 const logger = require("winston");
 
 const { Apis } = require("./api");
 const { DataUpdater } = require("./update");
+
+function getLocalIpAddress() {
+  const interfaces = os.networkInterfaces();
+  for (const entries of Object.values(interfaces)) {
+    if (!entries) continue;
+    for (const iface of entries) {
+      if (iface.family === "IPv4" && !iface.internal) {
+        return iface.address;
+      }
+    }
+  }
+  return "127.0.0.1";
+}
 
 async function start(config) {
   const app = express();
@@ -53,7 +63,9 @@ async function start(config) {
 
   // Run Server
   server.listen(config.port, () => {
-    logger.info(`CSL overlay backend server running at http://${ip.address()}:${config.port}/`);
+    logger.info(
+      `CSL overlay backend server running at http://${getLocalIpAddress()}:${config.port}/`
+    );
   });
 }
 

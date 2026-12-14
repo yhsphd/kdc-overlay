@@ -12,11 +12,8 @@ class SlottedSheetsFetcher {
   }
 
   async fetchRange(range) {
-    // REVIEW(csl-2027) [#02 | HIGH | bug | scope:core] 삼항 연산자 오타 — 변수 `range` 대신 문자열 리터럴 `"range"` 반환
-    //   현상: `range`에 `"!"`가 포함된 범위(예: `Sheet1!A1:B2`)를 전달하면 리터럴 `"range"`로 치환되어 Google Sheets API 호출이 무조건 실패함
-    //   제안: `const formattedRange = range.includes("!") ? range : `'${range}'`;`로 수정
-    // Ensure ambiguous ranges are wrapped in quotes
-    const formattedRange = range.includes("!") ? "range" : `'${range}'`;
+    // Ensure ambiguous ranges specifying only the sheet name are wrapped in quotes
+    const formattedRange = range.includes("!") ? range : `'${range}'`;
 
     // logger.verbose("[sheetsAPI] Received range request: " + range);
 
