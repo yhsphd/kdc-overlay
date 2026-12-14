@@ -1,5 +1,4 @@
 const path = require("path");
-const chokidar = require("chokidar");
 const { google } = require("googleapis");
 const { v2 } = require("osu-api-extended");
 const eaw = require("eastasianwidth");
@@ -10,6 +9,7 @@ const cslSheetAdapter = require("./cslSheetAdapter");
 const { getRandomInt } = require("../../../utils");
 
 const interval = 1500;
+const errorBackoffInterval = 5000;
 const consolePrefix = "[Spreadsheets] ";
 
 function getColumnLabels(firstRow) {
@@ -35,35 +35,33 @@ class SpreadsheetManager {
     this.fetcher = new SlottedSheetsFetcher(sheets, config.sheet);
   }
 
+  scheduleLoop(name, task) {
+    const run = async () => {
+      let failed = false;
+      try {
+        await task();
+      } catch (err) {
+        failed = true;
+        logger.error(consolePrefix + `${name} failed: ${err?.message || err}`);
+      } finally {
+        const delayMs = (failed ? errorBackoffInterval : interval) + getRandomInt(100);
+        setTimeout(run, delayMs);
+      }
+    };
+    run();
+  }
+
   async init() {
     this.setup();
 
-    // REVIEW(csl-2027) [#01 | HIGH | async | scope:core] Google Sheets 폴링 루프 및 `matchChanged()`에 `.catch()` / `try-catch` 누락
-    //   현상: Google Sheets API가 네트워크 튐·쿼터·인증 오류 등으로 1회만 실패해도 Unhandled Promise Rejection으로 프로세스가 크래시되거나 폴링 루프가 영구 정지함 (스모크 테스트에서 실재현)
-    //   제안: 각 루프를 `async/await` + `try/catch`로 감싸 오류 로깅 후 `finally`에서 다음 `setTimeout` 예약 (실패 시 백오프), `setup()`의 `this.matchChanged()`에도 `.catch()` 추가
-    const updateMatchInfoLoop = () => {
-      this.updateMatchInfo().then(() => {
-        setTimeout(updateMatchInfoLoop, interval + getRandomInt(100));
-      });
-    };
-
-    const cslUpdateOtherMatchesLoop = () => {
-      cslSheetAdapter.updateOtherMatches(this.fetcher, this.session, getColumnLabels).then(() => {
-        setTimeout(cslUpdateOtherMatchesLoop, interval + getRandomInt(100));
-      });
-    };
-
-    cslUpdateOtherMatchesLoop();
-    updateMatchInfoLoop();
+    this.scheduleLoop("updateOtherMatches", () =>
+      cslSheetAdapter.updateOtherMatches(this.fetcher, this.session, getColumnLabels)
+    );
+    this.scheduleLoop("updateMatchInfo", () => this.updateMatchInfo());
   }
 
   setup() {
-    chokidar.watch(this.config.paths.streamConfig).on("all", () => {
-      if (this.session.type === "match") {
-        // Fetch match info only when match mode
-        this.matchChanged();
-      }
-    });
+    this.reloadMatchData();
   }
 
   async updateTeams(teams) {
@@ -120,34 +118,40 @@ class SpreadsheetManager {
     logger.info(consolePrefix + `Found teams ${teams} on sheet!`);
   }
 
-  async matchChanged() {
-    await this.updateMatchInfo(); // Update match info first
+  async reloadMatchData() {
+    if (this.session.type !== "match") return; // Fetch match data only when in match mode
 
-    this.session.schedule = this.matchSchedule; // CSL temporal change: timer control - update schedule value with on on sheet only when the matchCode has changed
+    try {
+      await this.updateMatchInfo(); // Update match info first
 
-    const rows = this.matchInfo;
+      this.session.schedule = this.matchSchedule; // CSL temporal change: timer control - update schedule value from the sheet only when the matchCode has changed
 
-    logger.info(consolePrefix + `Found match <${this.session.match_code}> on sheet!`);
-    const teamNums = cslSheetAdapter.parseMatchTeamNums(rows);
-    logger.verbose(consolePrefix + "Going to query teams " + teamNums);
+      const rows = this.matchInfo;
 
-    await this.updateTeams(teamNums);
-    await this.updateMappool(this.session.mappool_name);
+      logger.info(consolePrefix + `Found match <${this.session.match_code}> on sheet!`);
+      const teamNums = cslSheetAdapter.parseMatchTeamNums(rows);
+      logger.verbose(consolePrefix + "Going to query teams " + teamNums);
 
-    const streamTitle = cslSheetAdapter.getStreamTitle(rows) || "";
-    const titleLen = Math.max(eaw.length(streamTitle), 2);
-    const lines = [];
+      await this.updateTeams(teamNums);
+      await this.updateMappool(this.session.mappool_name);
 
-    lines.push("┌" + "─".repeat(titleLen - 2) + "┐");
-    lines.push(streamTitle);
-    lines.push("└" + "─".repeat(titleLen - 2) + "┘");
+      const streamTitle = cslSheetAdapter.getStreamTitle(rows) || "";
+      const titleLen = Math.max(eaw.length(streamTitle), 2);
+      const lines = [];
 
-    logger.warn(
-      consolePrefix +
-        "Stream title generated. Copy & paste the following to your streamer dashboard:\n" +
-        lines.join("\n")
-    );
-    this.session.stream_title = streamTitle;
+      lines.push("┌" + "─".repeat(titleLen - 2) + "┐");
+      lines.push(streamTitle);
+      lines.push("└" + "─".repeat(titleLen - 2) + "┘");
+
+      logger.warn(
+        consolePrefix +
+          "Stream title generated. Copy & paste the following to your streamer dashboard:\n" +
+          lines.join("\n")
+      );
+      this.session.stream_title = streamTitle;
+    } catch (err) {
+      logger.error(consolePrefix + `reloadMatchData failed: ${err?.message || err}`);
+    }
   }
 
   async updateMappool(mappoolName) {

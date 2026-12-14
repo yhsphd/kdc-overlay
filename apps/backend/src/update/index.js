@@ -47,7 +47,12 @@ class DataUpdater {
 
     // Load streamConfig values and try to get mappool data from mappool.json
     // Update data whenever the files are changed
-    chokidar.watch(this.config.paths.streamConfig).on("change", () => this.loadStreamConfig());
+    chokidar
+      .watch(this.config.paths.streamConfig, { awaitWriteFinish: { stabilityThreshold: 100 } })
+      .on("change", () => {
+        this.loadStreamConfig();
+        this.managers.spreadsheet.reloadMatchData(); // Will exit by itself if not in match mode
+      });
     chokidar.watch(this.config.paths.mappool).on("all", () => this.loadManualMappool());
   }
 
