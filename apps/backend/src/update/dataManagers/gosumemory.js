@@ -18,7 +18,10 @@ class GosumemoryManager {
     this.gosuWs = null;
     this.connected = false;
     this.chatCount = 0;
-    this.mapIdTemp = 0;
+    this.currentMapId = 0;
+    this.srFetchedMapId = 0;
+    this.srFetchingMapId = null;
+    this.srRetryAfter = 0;
     this.modsTemp = -1;
     this.timeout = null;
     this.historyRecorder = new CslHistoryRecorder(config, session);
@@ -135,33 +138,47 @@ class GosumemoryManager {
       },
     });
 
-    // REVIEW(csl-2027) [#09 | MEDIUM | async | scope:core] `taskDone` 비동기 플래그 데드코드 버그
-    //   현상: `let taskDone = true` 설정 후 비동기 `.then()` 내부에서 `taskDone = false`를 변경하므로, 바로 아래 `if (taskDone) this.mapIdTemp = data.menu.bm.id`가 항상 동기적으로 true 실행되어 osu!api 일시 실패 시 재조회되지 않음
-    //   제안: `this.fetchingMapId` 가드를 두고 `.then()`에서 `sr` 확보 시에만 `this.mapIdTemp = mapId` 갱신, `.finally()`에서 가드 해제
-    // Get original sr from the api
-    if (this.mapIdTemp !== data.menu.bm.id) {
-      // Beatmap changed
-      this.historyRecorder.onBeatmapChanged(data.menu.bm.id);
-      let taskDone = true;
+    const mapId = data.menu.bm.id;
 
-      if (data.menu.bm.id) {
-        logger.verbose(`[osu!api] Going to query beatmap id ${data.menu.bm.id}!`);
-        v2.beatmaps
-          .details({ type: "difficulty", id: data.menu.bm.id })
-          .then((res) => {
-            this.session.now_playing.osu.stats.sr = res?.attributes?.star_rating;
-            if (!this.session.now_playing.osu.stats.sr) {
-              taskDone = false;
-            }
-          })
-          .catch((err) => {
-            logger.error(
-              `[osu!api] API query failed for the beatmap ${data.menu.bm.id}: ${err.message}`
-            );
-          });
-      }
+    // Detect beatmap change once
+    if (this.currentMapId !== mapId) {
+      this.currentMapId = mapId;
+      this.srRetryAfter = 0;
+    }
 
-      if (taskDone) this.mapIdTemp = data.menu.bm.id;
+    // Get original sr from the api (with in-flight guard and failure cooldown)
+    const now = Date.now();
+    if (
+      mapId &&
+      this.srFetchedMapId !== mapId &&
+      this.srFetchingMapId !== mapId &&
+      now >= this.srRetryAfter
+    ) {
+      this.srFetchingMapId = mapId;
+      logger.verbose(`[osu!api] Going to query beatmap id ${mapId}!`);
+      v2.beatmaps
+        .details({ type: "difficulty", id: mapId })
+        .then((res) => {
+          if (this.currentMapId !== mapId) return;
+          const sr = res?.attributes?.star_rating;
+          if (sr != null) {
+            this.session.now_playing.osu.stats.sr = sr;
+            this.srFetchedMapId = mapId;
+          } else {
+            this.srRetryAfter = Date.now() + 5000;
+          }
+        })
+        .catch((err) => {
+          logger.error(
+            `[osu!api] API query failed for the beatmap ${mapId}: ${err?.message || err}`
+          );
+          this.srRetryAfter = Date.now() + 5000;
+        })
+        .finally(() => {
+          if (this.srFetchingMapId === mapId) {
+            this.srFetchingMapId = null;
+          }
+        });
     }
 
     // If Tourney Mode
