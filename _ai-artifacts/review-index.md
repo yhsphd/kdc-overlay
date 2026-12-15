@@ -23,12 +23,12 @@
 | `#02` | **HIGH** | `bug` | `core` | `apps/backend/src/update/dataManagers/spreadsheet/sheetsApi.js:15` | ~~`range.includes("!") ? "range"` 문자열 리터럴 오타~~ **(해결 완료)** |
 | `#03` | **HIGH** | `bug/compat` | `core` | `apps/backend/src/api/fb2k/index.js:9`, `:37` | ~~`foo_controlserver` x64 미지원 + `albumart` 부재 시 영구 대기~~ **(해결 완료: `8f33d7b`)** |
 | `#04` | **HIGH** | `async/perf` | `core` | `apps/backend/src/update/dataManagers/fb2k.js:12` | 200ms 자기 서버 HTTP 루프백 폴링 + `.catch()` 누락 → **`.catch()` 임시 방어 완료, `src/clients/beefweb.js` DI + SSE 전환은 Milestone 3으로 통합 이관** |
-| `#05` | **HIGH** | `security` | `core` | `apps/backend/src/entry.js:17`, `apps/backend/src/update/dataManagers/control/index.js:21` | Socket.IO `cors: "*"` 및 `control` 이벤트 무인증 |
-| `#06` | **HIGH** | `security` | `core` | `apps/backend/src/index.js:99` (`apps/backend/package.json` `pkg.assets`) | ~~`pkg.assets`에 `"credentials.json"` 포함~~ **(해결 완료)** |
-| `#07` | **MEDIUM** | `deps/security` | `core` | `apps/backend/src/entry.js:3`, `apps/backend/src/update/dataManagers/gosumemory.js:1` | ~~취약/단종 패키지 `ip` / `websocket`~~ → **Node 내장 `os.networkInterfaces()` / `WebSocket` 교체 완료** |
-| `#08` | **MEDIUM** | `async/perf` | `csl` | `apps/backend/src/update/dataManagers/cslHistory.js:35` | 인게임 1초마다 `fs.writeFileSync` 동기 덮어쓰기 → 비동기 원자적 저장(`tmp` → `rename`) |
-| `#09` | **MEDIUM** | `async` | `core` | `apps/backend/src/update/dataManagers/gosumemory.js:142` | `taskDone` 비동기 플래그 데드코드 버그 (osu!api 실패 시 재조회 불가) |
-| `#10` | **MEDIUM** | `async` | `csl` | `apps/backend/src/update/dataManagers/control/index.js:32` | `people.csv` 감시 `.catch()` 누락 및 `all` 이벤트 중복 실행 |
+| `#05` | **HIGH** | `security` | `core` | `apps/backend/src/entry.js:17`, `apps/backend/src/update/dataManagers/control/index.js:21` | Socket.IO `cors: "*"` 및 `control` 이벤트 무인증 → **Milestone 4 신규 Control 체계(`apps/control` PWA + Companion HTTP API) 구축 시 `controlToken` 인증 및 CORS 제한 통합 적용 예정** |
+| `#06` | **HIGH** | `security` | `core` | `apps/backend/src/index.js:99` (`apps/backend/package.json` `pkg.assets`) | ~~`pkg.assets`에 `"credentials.json"` 포함~~ **(해결 완료: `1ef12e3`)** |
+| `#07` | **MEDIUM** | `deps/security` | `core` | `apps/backend/src/entry.js:3`, `apps/backend/src/update/dataManagers/gosumemory.js:1` | ~~취약/단종 패키지 `ip` / `websocket`~~ → **Node 내장 `os.networkInterfaces()` / `WebSocket` 교체 완료 (`1ef12e3`)** |
+| `#08` | **MEDIUM** | `async/perf` | `csl` | `apps/backend/src/update/dataManagers/cslHistory.js:35` | ~~인게임 1초마다 `fs.writeFileSync` 동기 덮어쓰기~~ → **비동기 원자적 저장(`tmp`→`rename`) + 직렬 큐 + 5초 디스크 플러시 적용 완료** |
+| `#09` | **MEDIUM** | `async` | `core` | `apps/backend/src/update/dataManagers/gosumemory.js:142` | ~~`taskDone` 비동기 플래그 데드코드 버그~~ → **맵 변경/SR 조회 상태 분리 + 중복 호출 가드 + 5초 실패 쿨다운 적용 완료** |
+| `#10` | **MEDIUM** | `async` | `csl` | `apps/backend/src/update/dataManagers/control/index.js:32` | ~~`people.csv` 감시 `.catch()` 누락 및 `all` 이벤트 중복 실행~~ → **`loadPeopleList()` 안전 로드 + `ignoreInitial`/`awaitWriteFinish`/`unlink` 처리 완료** |
 | `#11` | **HIGH** | `perf` | `core` | `apps/backend/src/update/index.js:25` | 100ms 전체 `session` 풀 브로드캐스트 병목 (Milestone 3 채널 분리 대상) |
 | `#12` | **INFO** | `rule-deferred` | `csl` | `apps/backend/src/update/dataManagers/spreadsheet/index.js:154` | `Mappool` 시트 4컬럼 스키마 불일치 → `mappool.json` 수동 의존 (2027 시트 확정 후 개선 검토) |
 | `#13` | **INFO** | `rule-deferred` | `csl` | `apps/backend/src/update/dataManagers/spreadsheet/cslSheetAdapter.js:58` | `Schedule` 시트 `M1`~`M5` 브래킷 및 고정 `slice` 인덱스 하드코딩 (2027 룰 확정 후 일반화) |

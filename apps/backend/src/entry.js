@@ -24,9 +24,9 @@ function getLocalIpAddress() {
 async function start(config) {
   const app = express();
   const server = http.createServer(app);
-  // REVIEW(csl-2027) [#05 | HIGH | security | scope:core] Socket.IO 전체 Origin 허용(`cors: "*"`) 및 제어 이벤트 무인증
+  // REVIEW(csl-2027) [#05 | HIGH | security | scope:core] Socket.IO 전체 Origin 허용(`cors: "*"`) 및 제어 이벤트 무인증 (신규 Control 체계 구축 시 통합 예정)
   //   현상: 동일 스태프 LAN/Wi-Fi에서 누구나 `/update` 네임스페이스로 `control` 이벤트를 송신해 타이틀·타이머·PersonCard 조작 가능
-  //   제안: `config.yaml`에 선택적 `controlToken`을 도입해 `control` 이벤트(또는 handshake auth)에서 검증하고 필요 시 허용 Origin 제한
+  //   제안: Milestone 3~4 `apps/control` + Companion HTTP API 구축 시 `config.controlToken` 공통 검증 및 프로덕션 동일 Origin 제한 적용
   const io = new Server(server, {
     cors: {
       origin: "*",

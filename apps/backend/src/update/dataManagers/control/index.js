@@ -1,8 +1,11 @@
+const fs = require("fs");
 const chokidar = require("chokidar");
 const csv = require("csvtojson");
 const logger = require("winston");
 
 const { ControlEventHandlers } = require("./eventHandlers");
+
+const consolePrefix = "[Control] ";
 
 class ControlManager {
   constructor(config, session, io) {
@@ -18,9 +21,9 @@ class ControlManager {
   }
 
   setup() {
-    // REVIEW(csl-2027) [#05 | HIGH | security | scope:core] `control` 소켓 이벤트 무인증 처리
+    // REVIEW(csl-2027) [#05 | HIGH | security | scope:core] `control` 소켓 이벤트 무인증 처리 (신규 Control 체계 구축 시 통합 예정)
     //   현상: 검증 없이 모든 클라이언트의 `control` 요청을 즉시 수락
-    //   제안: `config.controlToken` 설정 시 `res.token` 또는 `socket.handshake.auth.token` 검증 추가
+    //   제안: Milestone 3~4 `apps/control` + Companion HTTP API 구축 시 `config.controlToken` 공통 인증 미들웨어로 통합 적용
     this.io.on("connection", (socket) => {
       socket.on("control", (res) => {
         this.handleControlEvent(res, this.io);
@@ -28,17 +31,39 @@ class ControlManager {
     });
   }
 
+  async loadPeopleList() {
+    const csvPath = this.config.paths.peopleCsv;
+    if (!fs.existsSync(csvPath)) {
+      logger.warn(consolePrefix + "people.csv not found; skipping.");
+      this.session.CSL.people = [];
+      return;
+    }
+
+    try {
+      this.session.CSL.people = await csv().fromFile(csvPath);
+      logger.info(
+        consolePrefix + `Loaded ${this.session.CSL.people.length} entries from people.csv`
+      );
+    } catch (err) {
+      logger.error(consolePrefix + `Failed to load people.csv: ${err?.message || err}`);
+    }
+  }
+
   CSL_watchPeopleList() {
-    // REVIEW(csl-2027) [#10 | MEDIUM | async | scope:csl] `people.csv` 감시 에러 처리 누락 및 `all` 이벤트 중복 실행
-    //   현상: `csv().fromFile()`에 `.catch()`가 없어 파일 삭제(`unlink`) 또는 에디터 저장 중 임시 잠금 시 Unhandled Rejection 발생 가능
-    //   제안: 초기 1회 안전 로드 후 `add`/`change` 이벤트만 구독 + `fs.existsSync` 확인 및 `.catch()` 로깅 추가
-    chokidar.watch(this.config.paths.peopleCsv).on("all", () => {
-      csv()
-        .fromFile(this.config.paths.peopleCsv)
-        .then((jsonObj) => {
-          this.session.CSL.people = jsonObj;
-        });
-    });
+    this.loadPeopleList();
+
+    chokidar
+      .watch(this.config.paths.peopleCsv, {
+        ignoreInitial: true,
+        awaitWriteFinish: { stabilityThreshold: 100 },
+      })
+      .on("add", () => this.loadPeopleList())
+      .on("change", () => this.loadPeopleList())
+      .on("unlink", () => {
+        // Cannot read people.csv in the first time; not running loadPeopleList()
+        logger.warn(consolePrefix + "people.csv removed.");
+        this.session.CSL.people = [];
+      });
   }
 
   handleControlEvent(data, io) {

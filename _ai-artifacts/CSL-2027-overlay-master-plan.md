@@ -157,16 +157,19 @@ csl-overlay/
     │       │       ├── gosumemory.js   # tosu v2 연동 + 비동기 history 저장
     │       │       └── spreadsheet/
     │       └── utils/
-    └── frontend/                 # @csl/frontend (Vue 3, Vite 6, Pinia, Vue Router)
+    ├── frontend/                 # @csl/frontend (순수 1920×1080 OBS 오버레이 전용, 경량 유지)
+    │   ├── package.json
+    │   ├── vite.config.js
+    │   └── src/
+    │       ├── stores/           # 도메인 분리 스토어 (socket / live / match / history)
+    │       ├── composables/      # MVVM ViewModel (useOrderViewModel 등)
+    │       ├── views/
+    │       │   └── Scenes/       # 9개 씬 (countdown~postmatch)
+    │       └── components/
+    └── control/                  # @csl/control (아이패드/노트북 전용 컨트롤 대시보드 PWA)
         ├── package.json
         ├── vite.config.js
-        └── src/
-            ├── stores/           # 도메인 분리 스토어 (socket / live / match / history)
-            ├── composables/      # MVVM ViewModel (useOrderViewModel 등)
-            ├── views/
-            │   ├── ControlView.vue
-            │   └── Scenes/       # 9개 씬 (countdown~postmatch)
-            └── components/
+        └── src/                  # 터치 최적화 UI, controlToken 인증, JSON 프리뷰
 ```
 
 ### 5.2 도메인 분리 통신 프로토콜 (Socket.IO `/update` + REST)
@@ -216,10 +219,11 @@ csl-overlay/
 - [ ] `Mappool` 시트 `map_id` 기반 osu!api v2 메타데이터 자동 조회 + 로컬 캐싱 추가 (`mappool.json` 수동 의존 완화)
 - [ ] `badges_separated.csv` 런타임 데이터 분리 및 OBS 브라우저 소스 GPU 부하(`backdrop-filter` 등) 최적화
 
-### Phase 3 — CSL 2027 디자인(Figma) 반영 · 포맷 일반화 · 운영 연동
+### Phase 3 — CSL 2027 디자인(Figma) 반영 · 포맷 일반화 · 신규 Control 체계
 - [ ] Figma `CSL-2027` 확정 Variation별 디자인 토큰·레이아웃·에셋·스폰서 반영
 - [ ] 브래킷/스케줄 하드코딩(`M1`~`M5`) 제거 → Day 1(1v1 결정전) / Day 2(본선) 포맷 유연 대응
-- [ ] **Bitfocus Companion / MiraBox 293S 제어용 HTTP/WS API** 구현 (`T-17`: 타이머, Person Card, 타이틀, 웹캠 장애 시 프로필 이미지 폴백 토글)
+- [ ] **`apps/control` 별도 웹 앱(PWA) 분리**: 아이패드/노트북 터치 최적화 UI 구축 (`apps/frontend`와 CSS/의존성 완전 격리)
+- [ ] **Bitfocus Companion / MiraBox 293S 제어용 HTTP/WS API (`T-17`) + `#05` 인증 통합**: 백엔드 단일 제어 계층(`POST /api/control/*` + Socket.IO `control`)에 `controlToken` 공통 검증 및 프로덕션 CORS 제한 적용 (OBS 오버레이 읽기는 무인증 유지)
 - [ ] 프론트엔드 복잡한 씬 로직 MVVM Composable(`use*ViewModel.js`)로 정리
 
 ### Phase 4 — 실장비 리허설 및 Prove Items 검증

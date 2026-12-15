@@ -129,6 +129,10 @@ upstream/main (v2026.3.0, 0a6011b)
     - `SheetsClient` (`SlottedSheetsFetcher` + `GoogleAuth`) / `OsuApiClient` 계층 정리 (`session` 상태 매니저와 외부 I/O 어댑터 경계 확립)
   - `100ms` 풀 브로드캐스트 & `deepMerge`/`intObjectToArray` 폐기 → `sync` / `live` / `state` / `history` 채널 분리
   - `GPD Win Max 2` (TDP 25~28W) 부하·지연(`T-10` < 100ms) 최적화
-- **Milestone 4 — CSL 2027 룰·디자인 확정 반영 & 운영 연동**:
+- **Milestone 4 — CSL 2027 룰·디자인 확정 반영 · 신규 Control 체계 & 운영 연동**:
   - 운영 팀 확정 2027 시트·룰 반영, 최종 Figma 디자인 적용
-  - `Bitfocus Companion` / `MiraBox 293S` 제어 API (`T-17`), 웹캠 폴백, 실장비 Prove Items (`T-10`, `T-17`, `T-26`, `T-27`, `T-28`) 검증
+  - **신규 Control 체계 구축 (`apps/control` + Companion + `#05` 보안 통합)**:
+    - `apps/frontend`(순수 1920×1080 OBS 오버레이)와 분리된 태블릿/노트북용 별도 웹 앱 `apps/control` (PWA, 터치 최적화 UI) 구축
+    - 백엔드 제어 계층 단일화(Socket.IO `control` + `POST /api/control/*` REST API) 및 `Bitfocus Companion` / `MiraBox 293S` 원터치 연동 (`T-17`)
+    - `#05` 통합 해결: `config.yaml`의 `controlToken` 기반 공통 제어 인증(OBS 오버레이 읽기는 무인증 유지) 및 프로덕션 CORS 제한 적용
+  - 웹캠 폴백, 실장비 Prove Items (`T-10`, `T-17`, `T-26`, `T-27`, `T-28`) 검증

@@ -3,22 +3,28 @@ const path = require("path");
 const logger = require("winston");
 
 const consolePrefix = "[CSL History] ";
+const diffSampleIntervalMs = 1000;
+const tickFlushIntervalMs = 5000;
 
 class CslHistoryRecorder {
   constructor(config, session) {
     this.config = config;
     this.session = session;
-    this.lastDiffSaveTime = -2000;
+    this.lastDiffSaveTime = -diffSampleIntervalMs;
+    this.lastDiskFlushTime = -tickFlushIntervalMs;
     this.recordingDiff = false;
+    this.isSaving = false;
+    this.pendingSave = false;
   }
 
-  getHistoryFilePath(matchCode = this.session.match_code) {
+  getHistoryFilePath(matchCode = this.session.match_code, temp = false) {
     const baseDir = this.config.paths?.dataDir || process.cwd();
-    return path.join(baseDir, `history.${matchCode}.json`);
+    return path.join(baseDir, `history.${matchCode}${temp ? ".tmp" : ""}.json`);
   }
 
   loadHistoryFile(matchCode) {
-    if (!matchCode) return;
+    if (!matchCode) return; // Don't run if we don't have match code
+
     const historyPath = this.getHistoryFilePath(matchCode);
     if (fs.existsSync(historyPath)) {
       this.session.CSL.history = JSON.parse(
@@ -27,24 +33,47 @@ class CslHistoryRecorder {
           flag: "r",
         })
       );
-      logger.info(consolePrefix + `Loaded match history from history.${matchCode}.json`);
+      logger.info(consolePrefix + `Loaded match history from ${path.basename(historyPath)}!`);
     }
   }
 
   saveHistoryFile() {
-    // REVIEW(csl-2027) [#08 | MEDIUM | async/perf | scope:csl] 인게임 중 1초마다 동기 파일 덮어쓰기(`fs.writeFileSync`)
-    //   현상: 43KB+ 히스토리 JSON을 메인 스레드에서 매초 동기 기록하여 이벤트 루프 지터 및 비정상 종료 시 파일 손상 위험
-    //   제안: `fs.promises.writeFile(tmpPath)` 후 `fs.promises.rename(tmpPath, finalPath)`로 비동기 원자적 저장(또는 저장 주기 완화/직렬 큐 처리)
-    if (!this.session.match_code) return;
-    fs.writeFileSync(
-      this.getHistoryFilePath(this.session.match_code),
-      JSON.stringify(this.session.CSL.history)
-    );
+    if (!this.session.match_code) return; // Don't run if we don't have match code
+
+    if (this.isSaving) {
+      this.pendingSave = true;  // For the do-while loop below
+      return;
+    }
+
+    this.flushHistoryQueue();
   }
 
-  onBeatmapChanged(mapId) {
+  async flushHistoryQueue() {
+    this.isSaving = true;
+    try {
+      do {
+        this.pendingSave = false;
+        const matchCode = this.session.match_code;
+        if (!matchCode) break;
+
+        const tmpPath = this.getHistoryFilePath(matchCode, true);
+        const finalPath = this.getHistoryFilePath(matchCode);
+        const content = JSON.stringify(this.session.CSL.history);
+
+        await fs.promises.writeFile(tmpPath, content, "utf8");
+        await fs.promises.rename(tmpPath, finalPath);
+      } while (this.pendingSave); // Do it again if there's pending save task
+    } catch (err) {
+      logger.error(consolePrefix + `Failed to save history file: ${err?.message || err}`);
+    } finally {
+      this.isSaving = false;
+    }
+  }
+
+  initMapHistory(mapId) {
     if (!mapId) return;
-    this.lastDiffSaveTime = -2000;
+    this.lastDiffSaveTime = -diffSampleIntervalMs;
+    this.lastDiskFlushTime = -tickFlushIntervalMs;
     this.session.CSL.history[mapId] = {
       log: [],
       score: [0, 0],
@@ -57,8 +86,9 @@ class CslHistoryRecorder {
   onIpcStateChanged(newState, data) {
     const mapId = data.menu.bm.id;
     if (newState === 3) {
-      // Started Playing
+      // Started Playing (also resets history on abort/rematch of the same map)
       logger.info(`[tourney] Started playing map ${mapId}!`);
+      this.initMapHistory(mapId);
       this.recordingDiff = true;
     } else if (newState === 1) {
       // Idle
@@ -94,18 +124,23 @@ class CslHistoryRecorder {
 
     const time = data.menu.bm.time.current;
 
+    // Handle minor backward time jumps caused by osu!tourney spectator client synchronization or panic
     if (this.lastDiffSaveTime > time) {
       while (entry.log.pop()?.[0] > time);
       this.lastDiffSaveTime = time;
+      this.lastDiskFlushTime = time - tickFlushIntervalMs;
     }
 
-    if (this.lastDiffSaveTime + 1000 <= time) {
+    if (this.lastDiffSaveTime + diffSampleIntervalMs <= time) {
       entry.log.push([
         time,
         data.tourney.ipcClients[0].gameplay.score - data.tourney.ipcClients[1].gameplay.score,
       ]);
       this.lastDiffSaveTime = time;
-      this.saveHistoryFile();
+      if (this.lastDiskFlushTime + tickFlushIntervalMs <= time) {
+        this.lastDiskFlushTime = time;
+        this.saveHistoryFile();
+      }
     }
   }
 }
