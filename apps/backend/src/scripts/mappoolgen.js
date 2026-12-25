@@ -1,6 +1,5 @@
 const fs = require("fs");
 const logger = require("winston");
-const { v2 } = require("osu-api-extended");
 
 const consolePrefix = "[mappoolgen] ";
 
@@ -10,7 +9,7 @@ function isMD5(inputString) {
   return /[a-fA-F0-9]{32}/.test(inputString);
 }
 
-async function mappoolgen(config) {
+async function mappoolgen(config, osuApi) {
   const mappoolCsvPath = config?.paths?.mappoolCsv || "./mappool.csv";
   const mappoolJsonPath = config?.paths?.mappool || "./mappool.json";
 
@@ -51,7 +50,7 @@ async function mappoolgen(config) {
     if (map.id) {
       // Beatmap id routine (using osu!api call)
       try {
-        const data = await v2.beatmaps.details({ type: "difficulty", id: map.id });
+        const data = await osuApi.getBeatmapDifficulty(map.id);
         gotData = true;
         mapData = {
           map_id: map.id,

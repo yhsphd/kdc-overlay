@@ -1,10 +1,6 @@
-const path = require("path");
-const { google } = require("googleapis");
-const { v2 } = require("osu-api-extended");
 const eaw = require("eastasianwidth");
 const logger = require("winston");
 
-const { SlottedSheetsFetcher } = require("./sheetsApi");
 const cslSheetAdapter = require("./cslSheetAdapter");
 const { getRandomInt } = require("../../../utils");
 
@@ -21,18 +17,14 @@ function getColumnLabels(firstRow) {
 }
 
 class SpreadsheetManager {
-  constructor(config, session) {
+  constructor(config, session, { sheets, osuApi }) {
     this.config = config;
     this.session = session;
+    this.fetcher = sheets;
+    this.osuApi = osuApi;
     this.matchInfo = [];
     this.allTeams = [];
     this.matchSchedule = ""; // CSL - Keep sheet's schedule separated with actual schedule in session
-    const auth = new google.auth.GoogleAuth({
-      keyFile: config.paths?.credentials || path.join(process.cwd(), "credentials.json"),
-      scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
-    });
-    const sheets = google.sheets({ version: "v4", auth });
-    this.fetcher = new SlottedSheetsFetcher(sheets, config.sheet);
   }
 
   scheduleLoop(name, task) {
@@ -102,11 +94,7 @@ class SpreadsheetManager {
         logger.verbose(
           consolePrefix + `Querying rank and pp of player id ${teamsData[i].players[j].id}`
         );
-        const playerdata = await v2.users.details({
-          user: teamsData[i].players[j].id,
-          mode: "osu",
-          key: "id",
-        });
+        const playerdata = await this.osuApi.getUserDetails(teamsData[i].players[j].id);
         teamsData[i].players[j].rank = playerdata.statistics.global_rank;
         teamsData[i].players[j].pp = playerdata.statistics.pp;
       }

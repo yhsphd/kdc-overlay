@@ -1,10 +1,15 @@
-// const logger = require("winston");
-const { waitForCondition } = require("../../../utils");
+const path = require("path");
+const { google } = require("googleapis");
+const { waitForCondition } = require("../utils");
 
-class SlottedSheetsFetcher {
-  constructor(sheets, sheetId, slotDuration = 1100) {
-    this.sheets = sheets; // Google Sheets API instance
-    this.sheetId = sheetId; // Spreadsheet ID
+class SheetsClient {
+  constructor(config, slotDuration = 1100) {
+    const auth = new google.auth.GoogleAuth({
+      keyFile: config.paths?.credentials || path.join(process.cwd(), "credentials.json"),
+      scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+    }); // Google Sheets API instance
+    this.sheets = google.sheets({ version: "v4", auth });
+    this.sheetId = config.sheet; // Spreadsheet ID
     this.slotDuration = slotDuration; // Time slot duration in milliseconds
     this.requestQueue = new Map(); // Queue to handle requests within the current slot
     this.timer = null; // Timer for batching
@@ -81,4 +86,4 @@ class SlottedSheetsFetcher {
   }
 }
 
-module.exports = { SlottedSheetsFetcher };
+exports = module.exports = { SheetsClient };

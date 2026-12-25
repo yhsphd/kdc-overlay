@@ -4,7 +4,7 @@ const yaml = require("js-yaml");
 const parseArgs = require("minimist");
 
 const { initializeLogger } = require("./logger");
-const { initializeOsuApi } = require("./osuApi");
+const { OsuApiClient } = require("./clients");
 
 const { start } = require("./entry");
 const { mappoolgen } = require("./scripts/mappoolgen");
@@ -102,16 +102,17 @@ async function entry() {
   };
 
   initializeLogger(config.logLevel, config.paths.logs);
-  await initializeOsuApi(config);
+  const osuApi = new OsuApiClient(config);
+  await osuApi.initialize();
 
   // Mappoolgen script
   if (command === "mappoolgen") {
-    mappoolgen(config);
+    mappoolgen(config, osuApi);
     return;
   }
 
   // Main entry point when no args or command
-  start(config);
+  start(config, { osuApi });
 }
 
 entry();

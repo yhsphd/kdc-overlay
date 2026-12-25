@@ -12,9 +12,10 @@ sheet: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 clientID: 0
 clientSecret: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
-# Gosumemory
-gosumemoryHost: "127.0.0.1"
-gosumemoryPort: 24050
+# tosu (v2 WebSocket)
+tosu:
+  host: "127.0.0.1"
+  port: 24050
 
 # foobar2000
 fb2k:

@@ -8,7 +8,7 @@ const dataManagers = require("./dataManagers");
 const sessionTemplate = require("../templates/session");
 
 class DataUpdater {
-  constructor(config, io) {
+  constructor(config, io, clients) {
     this.config = config;
     this.session = sessionTemplate;
     this.io = io;
@@ -17,9 +17,17 @@ class DataUpdater {
 
     this.managers = {
       control: new dataManagers.ControlManager(this.config, this.session, this.io),
-      spreadsheet: new dataManagers.SpreadsheetManager(this.config, this.session),
-      fb2k: new dataManagers.Fb2kManager(this.config, this.session),
-      gosumemory: new dataManagers.GosumemoryManager(this.config, this.session),
+      spreadsheet: new dataManagers.SpreadsheetManager(this.config, this.session, {
+        sheets: clients.sheets,
+        osuApi: clients.osuApi,
+      }),
+      fb2k: new dataManagers.Fb2kManager(this.config, this.session, {
+        beefweb: clients.beefweb,
+      }),
+      tosu: new dataManagers.TosuManager(this.config, this.session, {
+        tosu: clients.tosu,
+        osuApi: clients.osuApi,
+      }),
     };
 
     // REVIEW(csl-2027) [#11 | HIGH | perf | scope:core] 100ms 주기 전체 `session` 풀 브로드캐스트 병목
@@ -79,7 +87,7 @@ class DataUpdater {
       schedule: streamConfig.schedule,
       stream_title: streamConfig.title,
     });
-    this.managers.gosumemory.historyRecorder.loadHistoryFile(streamConfig.match_code);
+    this.managers.tosu.historyRecorder.loadHistoryFile(streamConfig.match_code);
   }
 
   loadManualMappool() {

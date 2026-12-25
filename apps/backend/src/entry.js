@@ -7,6 +7,7 @@ const logger = require("winston");
 
 const { Apis } = require("./api");
 const { DataUpdater } = require("./update");
+const { BeefwebClient, TosuClient, SheetsClient } = require("./clients");
 
 function getLocalIpAddress() {
   const interfaces = os.networkInterfaces();
@@ -21,7 +22,7 @@ function getLocalIpAddress() {
   return "127.0.0.1";
 }
 
-async function start(config) {
+async function start(config, { osuApi }) {
   const app = express();
   const server = http.createServer(app);
   // REVIEW(csl-2027) [#05 | HIGH | security | scope:core] Socket.IO 전체 Origin 허용(`cors: "*"`) 및 제어 이벤트 무인증 (신규 Control 체계 구축 시 통합 예정)
@@ -37,12 +38,20 @@ async function start(config) {
   const publicDir = path.join(__dirname, "..", "public");
   app.use("/", express.static(publicDir));
 
+  // Shared external I/O clients
+  const clients = {
+    beefweb: new BeefwebClient(config.fb2k?.beefweb),
+    tosu: new TosuClient(config),
+    sheets: new SheetsClient(config),
+    osuApi, // osu!APU client is initialized in index.js
+  };
+
   // API
-  const api = new Apis(config);
+  const api = new Apis(config, { beefweb: clients.beefweb });
   app.use("/api", api.router);
 
-  // Info fetching and sending to browser
-  const update = new DataUpdater(config, io.of("/update"));
+  // Info fetching and browser connection
+  const update = new DataUpdater(config, io.of("/update"), clients);
   update.init();
   app.use("/json", update.router);
 

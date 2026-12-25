@@ -3,9 +3,9 @@ const express = require("express");
 const { Fb2kApi } = require("./fb2k");
 
 class Apis {
-  constructor(config) {
+  constructor(config, { beefweb }) {
     this.router = express.Router();
-    this.fb2k = new Fb2kApi(config.fb2k);
+    this.fb2k = new Fb2kApi({ beefweb });
 
     this.router.use("/fb2k", this.fb2k.router);
   }

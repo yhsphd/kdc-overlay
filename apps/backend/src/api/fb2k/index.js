@@ -1,33 +1,15 @@
 const { Readable } = require("node:stream");
 const express = require("express");
 
-const { beefwebInterface } = require("./beefweb");
-
 class Fb2kApi {
-  constructor(fb2kConfig) {
+  constructor({ beefweb }) {
     this.router = express.Router();
-    this.beefweb = new beefwebInterface(fb2kConfig.beefweb);
+    this.beefweb = beefweb;
 
     this.setup();
   }
 
   setup() {
-    this.router.get("/nowplaying", (req, res) => {
-      this.beefweb
-        .getNowPlaying()
-        .then((data) =>
-          res.json({
-            fb2k_running: true,
-            player: data.player,
-          })
-        )
-        .catch(() => {
-          res.json({
-            fb2k_running: false,
-          });
-        });
-    });
-
     this.router.get("/albumart", async (req, res) => {
       try {
         const upstream = await this.beefweb.getArtworkResponse();
