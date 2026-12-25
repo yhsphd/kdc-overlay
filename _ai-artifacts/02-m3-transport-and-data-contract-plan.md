@@ -1,8 +1,8 @@
 # Milestone 3 상세 실행 계획서 — 통신 · 클라이언트 계층 개편 및 2027 데이터 계약
 
-> **작성일**: 2026-12-22  
-> **상위 문서**: `CSL-2027-overlay-master-plan.md`, `01-monorepo-bootstrap-and-audit-plan.md`  
-> **기준 커밋**: `csl-2027` (`0118f01`)  
+> **최초 작성일**: 2026-12-22 / **최종 갱신**: 2026-12-25  
+> **상위 문서**: `legacy/00-initial-master-plan.md`, `legacy/01-monorepo-bootstrap-and-audit-plan.md`  
+> **기준 커밋**: `csl-2027` (`cb57af0` — Step 3.1 완료)  
 > **외부 참조**: `_ai-artifacts/local-refs.md` (gitignored)
 
 ---
@@ -15,7 +15,7 @@
 | :---: | --- | :---: | --- |
 | **Milestone 1** | 모노레포 통합 · 런타임 격리 · 코드 감사 | ✅ **완료** | `main`(v2026.3.0) 기반 `csl-2027` 브랜치, `apps/backend` + `apps/frontend`, `--data-dir`/`runtime/`, `#01`~`#25` 인라인 리뷰 주석 |
 | **Milestone 2** | 백엔드 핵심 버그 · 안정성 보완 | ✅ **완료** *(구 프론트 패치 중단)* | 백엔드 `#01`~`#03`, `#04`(임시 `.catch`), `#06`~`#10` 완료. 구 2025 프론트 버그(`#15`~`#24`)는 2027 전면 리디자인과 겹치므로 **불필요한 사전 리팩터링을 중단**하고 M3(스토어)/M4(신규 UI)에 흡수 |
-| **Milestone 3** | **통신 · 클라이언트 계층 · 2027 데이터 계약 & Mock 기반** | 🔜 **지금 착수** | `src/clients/` DI 분리(`#04`), 도메인 분리 통신(`#11`), `tosu` v2, 2027 히스토리 스키마(`hits` 4종 + `comboBreaks`), 로컬 Mock 시뮬레이터, 프론트 신규 Pinia 스토어(`#21` 폐기) |
+| **Milestone 3** | **통신 · 클라이언트 계층 · 2027 데이터 계약 & Mock 기반** | 🚧 **진행 중** *(Step 3.1 완료)* | `src/clients/` DI 분리(`#04`) ✅, `tosu` v2 ✅, 2027 히스토리 스키마(`hits` 4종 + `breaks`), 도메인 분리 통신(`#11`), 로컬 Mock 시뮬레이터, 프론트 신규 Pinia 스토어(`#21` 폐기) |
 | **Milestone 4** | **CSL 2027 프론트엔드 리디자인 구현** | ⏳ **M3 직후** | 공통 2027 토큰·헤더·타임라인 컴포넌트 + 확정된 2027 씬(`Post-match` → `Ingame` → `Ban&Pick` → 재사용/개편 확정 씬) 순차 구현 및 미사용 씬 정리 |
 | **Milestone 5** | **신규 Control (`apps/control` PWA) · Companion · 2027 시트/룰** | ⏳ **운영 룰 확정 후** | 태블릿/노트북용 `apps/control` PWA 분리, `POST /api/control/*` + `Bitfocus Companion`(`T-17`), `#05`(`controlToken`/CORS) 통합, 2027 확정 시트·룰(`#12`~`#14`, `#25`) 반영 |
 | **Milestone 6** | **실장비 리허설 & Prove Items 검증** | ⏳ **현장 전** | `GPD Win Max 2`(25~28W) `T-10`(<100ms), `T-17`, `T-26`(`EPSON EB-1985WU`), `T-27`, `T-28`(4~6시간) 검증 및 증빙 기록 |
@@ -55,15 +55,15 @@
 ### Step 3.1 — 백엔드 외부 통신 클라이언트 계층 (`src/clients/`) & DI 통일 (`scope:core`) ✅
 `api/`(인바운드 HTTP)와 `update/dataManagers/`(상태 수집)가 `session`을 모르는 순수 외부 I/O 클라이언트를 공유하도록 `entry.js` 기반 DI로 정리하고 `tosu` v2 단일 프로토콜로 전환한다.
 
-- [x] **`apps/backend/src/clients/beefweb.js`** (`#04` 완전 해소)
-  - 기존 `src/api/fb2k/beefweb.js`를 승격.
-  - `getNowPlaying()`, `getArtworkResponse()` 유지 + **Beefweb SSE(`GET /api/query/updates?player=true&trcolumns=%25artist%25,%25title%25`)** 스트림 구독 및 자동 재연결 구현 (`200ms` 루프백 폴링 완전 제거, `Fb2kManager`에서 재생 중 로컬 경과 보간).
-- [x] **`apps/backend/src/clients/tosu.js`** & **`apps/backend/src/update/dataManagers/tosu.js`** (`TosuManager`)
+- [x] **`apps/backend/src/clients/beefweb.js`** & **`apps/backend/src/update/dataManagers/fb2k.js`** (`#04` 완전 해소, `a251fef`)
+  - 기존 `src/api/fb2k/beefweb.js`를 승격하고 미사용 `GET /api/fb2k/nowplaying` 라우트 및 `getNowPlaying()` 제거 (`/api/fb2k/albumart` 프록시만 유지).
+  - **Beefweb SSE(`GET /api/query/updates?player=true&trcolumns=%25artist%25,%25title%25`)** 스트림 구독·자동 재연결, `Fb2kManager` 250ms 로컬 위치 보간, 복합 트랙 키(`playlistId/index/artist/title/duration`) 기반 `/api/fb2k/albumart?v=N` 캐시 버스팅 구현.
+- [x] **`apps/backend/src/clients/tosu.js`** & **`apps/backend/src/update/dataManagers/tosu.js`** (`TosuManager`, `a251fef`)
   - `tosu` v2 (`/websocket/v2`) 단일 프로토콜 전면 이행, 레거시 `gosumemory` 호환 잔재(`GosumemoryManager`, `difficultyCalculator.js`) 제거 (`config.yaml`의 구 `gosumemoryHost`/`Port`는 런타임 하위 호환 폴백만 유지).
-  - `CslHistoryRecorder`도 `tosu` v2 페이로드(`beatmap.id`, `beatmap.time.live`, `tourney.clients[].play`)로 이행.
-- [x] **`apps/backend/src/clients/sheets.js`** & **`src/clients/osuApi.js`**
+  - `CslHistoryRecorder`도 `tosu` v2 페이로드(`beatmap.id`, `beatmap.time.live`, `tourney.clients[].play`)로 이행 (`cb57af0`).
+- [x] **`apps/backend/src/clients/sheets.js`** & **`src/clients/osuApi.js`** (`a251fef`)
   - `SlottedSheetsFetcher` + `GoogleAuth`를 `src/clients/sheets.js`로, `src/osuApi/index.js`를 `src/clients/osuApi.js`로 통합하고 `mappoolgen`/`SpreadsheetManager`/`TosuManager`에 주입.
-- [x] **`apps/backend/src/entry.js`** & **`src/index.js`**
+- [x] **`apps/backend/src/entry.js`** & **`src/index.js`** (`a251fef`)
   - `osuApi`, `beefweb`, `tosu`, `sheets` 클라이언트 인스턴스를 1회 생성해 `Apis`와 `DataUpdater`에 주입.
 
 ### Step 3.2 — 2027 히스토리 데이터 계약 확장 & REST API (`scope:csl`)
@@ -123,7 +123,7 @@ Milestone 4의 2027 신규 씬들이 깨끗한 데이터 계층 위에 올라갈
   - `useLiveStore` (`stores/live.js`): `now_playing`, `lobby`, `progressState`
   - `useMatchStore` (`stores/match.js`): `teams`, `mappool`, `progress`, `schedule`, `stream_title`, `CSL.matches`, `CSL.teams`, `CSL.people`
   - `useHistoryStore` (`stores/history.js`): `/api/history` 초기 로드 + `history:update` 반응형 갱신
-- [ ] 기존 씬 중 **재사용 확정된 씬**만 새 스토어에 맞게 호환 연결 (폐기 예정 씬은 불필요한 수정 스킵).
+- [ ] 기존 6개 씬(`Countdown`, `Outro`, `Intro`, `Brackets`, `Analysis`, `Camera`)은 **디자인 변경 없이** 새 스토어 데이터 바인딩으로만 교체하고, 2027 신규 3개 씬(`Ban&Pick`, `Ingame`, `Post-match`)은 섹션 5 확정 방침에 따라 M4에서 전환.
 
 ---
 

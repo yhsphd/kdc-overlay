@@ -1,7 +1,13 @@
-# Milestone 1 실행 계획서 — `main` 기반 모노레포 부트스트랩 & 인라인 리뷰 워크플로우
+# [COMPLETED / ARCHIVED] Milestone 1 실행 계획서 — `main` 기반 모노레포 부트스트랩 & 인라인 리뷰 워크플로우
 
-> **작성일**: 2026-12-12  
-> **상위 문서**: `CSL-2027-overlay-master-plan.md`  
+> **상태**: **완료 및 아카이브 (2026-12-25)** — Step 1.1~1.4 전 항목 완료.  
+> **후속 변경 사항**:
+> - 로컬 설정/데이터 파일은 `--data-dir` / `runtime/` 격리(`e4795bf`)로 통합 완료.
+> - 만료된 2023년 `credentials.json`은 신규 발급 및 `runtime/credentials.json` 배치로 해결 완료.
+> - `6. 이후 마일스톤 로드맵`은 [`../02-m3-transport-and-data-contract-plan.md`](../02-m3-transport-and-data-contract-plan.md)의 6단계 마일스톤 체계로 대체됨.
+
+> **최초 작성일**: 2026-12-12  
+> **상위 문서**: `00-initial-master-plan.md`  
 > **목표 범위**: 한 번에 안전하게 완료 가능한 **1차 작업 단위(Milestone 1)**만 분리. `main`(v2026.3.0) 기반 `csl-2027` 브랜치 생성, `csl-overlay-front` 모노레포 통합, 로컬 구동 검증, 그리고 사용자가 직접 확인·패치할 수 있는 **인라인 코드 리뷰 주석 워크플로우** 준비까지 다룬다.
 
 ---

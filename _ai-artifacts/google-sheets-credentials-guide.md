@@ -47,7 +47,7 @@
 2. 상단 **키(Keys)** 탭 → **키 추가(Add Key) → 새 키 만들기(Create new key)** 클릭.
 3. 키 유형 **JSON** 선택 → **만들기(Create)** 클릭.
 4. 브라우저에 다운로드된 `.json` 파일의 이름을 **`credentials.json`**으로 변경하여 오버레이 런타임 경로에 배치합니다.
-   - *(현재 모노레포 개발 기준: `apps/backend/credentials.json` — 런타임 디렉터리 통합 시 `<data-dir>/credentials.json`)*
+   - *(현재 모노레포 개발 기준: `runtime/credentials.json` — `--data-dir` 옵션으로 지정한 디렉터리)*
 
 ### Step 5. Google 스프레드시트에 읽기 전용 권한 공유
 1. 대상 Google 스프레드시트를 엽니다.
@@ -73,7 +73,7 @@
 ---
 
 ## 4. 보안 체크리스트
-- [ ] `credentials.json`이 `.gitignore`에 포함되어 `git status`에 나타나지 않는지 확인
-- [ ] 스프레드시트 공유 권한이 **뷰어(Viewer)**로 제한되어 있는지 확인
+- [x] `credentials.json`이 `.gitignore`(`runtime/`)에 포함되어 `git status`에 나타나지 않음
+- [x] `apps/backend/package.json`의 `pkg.assets`에 `credentials.json` 미포함 (`1ef12e3` 해결 완료)
+- [ ] 스프레드시트 공유 권한이 **뷰어(Viewer)**로 제한되어 있는지 확인 *(2027 본 시트 전환 시 재확인)*
 - [ ] 대회 종료 후 더 이상 쓰지 않는 키는 GCP 콘솔 **키(Keys)** 탭에서 삭제(폐기)
-- [ ] `apps/backend/package.json`의 `pkg.assets`에 `credentials.json`을 포함하지 않음 (배포 exe 내부 평문 노출 방지)

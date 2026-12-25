@@ -1,6 +1,10 @@
-# Circles in SEOUL 2027 — 웹 오버레이 통합·리팩토링 마스터 플랜
+# [LEGACY / ARCHIVED] Circles in SEOUL 2027 — 초기 진단 및 통합 마스터 플랜
 
-> **작성일**: 2026-12-12  
+> **상태**: **아카이브 (2026-12-25)** — 초기 코드베이스 진단, Notion SSOT 요약, 업스트림(`v2026.3.0`) 선별 통합 기준의 역사적 참조 문서로 보존.  
+> **대체 문서**: 현행 6단계 로드맵 및 활성 실행 계획은 [`../02-m3-transport-and-data-contract-plan.md`](../02-m3-transport-and-data-contract-plan.md), 이슈 추적은 [`../review-index.md`](../review-index.md)를 참조할 것.  
+> *(이 문서의 `1.1 기준점`, `5.1/5.3 구 구조·구 Figma 노드`, `6. 구 Phase 0~4 로드맵`, `7. Open Decisions`는 모두 완료되었거나 최신 계획서로 대체됨.)*
+
+> **최초 작성일**: 2026-12-12  
 > **대상 워크스페이스**: `csl-overlay` (백엔드) + `csl-overlay-front` (프론트엔드)  
 > **목적**: 2025년 행사 버전 기반의 현행 오버레이를 진단하고, `kdc-overlay` 업스트림(`v2026.3.0`)의 유용한 변경점을 선별 통합하여 **Circles in SEOUL 2027** 오프라인 방송 환경에 맞춘 모노레포·고신뢰성 오버레이 시스템으로 재구축하기 위한 단일 기준 계획서.
 
