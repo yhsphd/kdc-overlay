@@ -15,7 +15,7 @@
 | :---: | --- | :---: | --- |
 | **Milestone 1** | 모노레포 통합 · 런타임 격리 · 코드 감사 | ✅ **완료** | `main`(v2026.3.0) 기반 `csl-2027` 브랜치, `apps/backend` + `apps/frontend`, `--data-dir`/`runtime/`, `#01`~`#25` 인라인 리뷰 주석 |
 | **Milestone 2** | 백엔드 핵심 버그 · 안정성 보완 | ✅ **완료** *(구 프론트 패치 중단)* | 백엔드 `#01`~`#03`, `#04`(임시 `.catch`), `#06`~`#10` 완료. 구 2025 프론트 버그(`#15`~`#24`)는 2027 전면 리디자인과 겹치므로 **불필요한 사전 리팩터링을 중단**하고 M3(스토어)/M4(신규 UI)에 흡수 |
-| **Milestone 3** | **통신 · 클라이언트 계층 · 2027 데이터 계약 & Mock 기반** | 🚧 **진행 중** *(Step 3.1 완료)* | `src/clients/` DI 분리(`#04`) ✅, `tosu` v2 ✅, 2027 히스토리 스키마(`hits` 4종 + `breaks`), 도메인 분리 통신(`#11`), 로컬 Mock 시뮬레이터, 프론트 신규 Pinia 스토어(`#21` 폐기) |
+| **Milestone 3** | **통신 · 클라이언트 계층 · 2027 데이터 계약 & Mock 기반** | 🚧 **진행 중** *(Step 3.1~3.2 완료)* | `src/clients/` DI 분리(`#04`) ✅, `tosu` v2 ✅, 2027 히스토리 스키마(`hits` 4종 + `breaks`) & REST API ✅, 도메인 분리 통신(`#11`), 로컬 Mock 시뮬레이터, 프론트 신규 Pinia 스토어(`#21` 폐기) |
 | **Milestone 4** | **CSL 2027 프론트엔드 리디자인 구현** | ⏳ **M3 직후** | 공통 2027 토큰·헤더·타임라인 컴포넌트 + 확정된 2027 씬(`Post-match` → `Ingame` → `Ban&Pick` → 재사용/개편 확정 씬) 순차 구현 및 미사용 씬 정리 |
 | **Milestone 5** | **신규 Control (`apps/control` PWA) · Companion · 2027 시트/룰** | ⏳ **운영 룰 확정 후** | 태블릿/노트북용 `apps/control` PWA 분리, `POST /api/control/*` + `Bitfocus Companion`(`T-17`), `#05`(`controlToken`/CORS) 통합, 2027 확정 시트·룰(`#12`~`#14`, `#25`) 반영 |
 | **Milestone 6** | **실장비 리허설 & Prove Items 검증** | ⏳ **현장 전** | `GPD Win Max 2`(25~28W) `T-10`(<100ms), `T-17`, `T-26`(`EPSON EB-1985WU`), `T-27`, `T-28`(4~6시간) 검증 및 증빙 기록 |
@@ -66,10 +66,10 @@
 - [x] **`apps/backend/src/entry.js`** & **`src/index.js`** (`a251fef`)
   - `osuApi`, `beefweb`, `tosu`, `sheets` 클라이언트 인스턴스를 1회 생성해 `Apis`와 `DataUpdater`에 주입.
 
-### Step 3.2 — 2027 히스토리 데이터 계약 확장 & REST API (`scope:csl`)
+### Step 3.2 — 2027 히스토리 데이터 계약 확장 & REST API (`scope:csl`) ✅
 Figma `Post-match (Final)` (`5094:9971`)의 모든 지표를 백엔드에서 자동 기록·서빙하도록 `cslHistory.js`를 확장한다.
 
-- [ ] **`cslHistory.js` 레코드 스키마 확장 (기존 `history.M1.json` 하위 호환 유지)**:
+- [x] **`cslHistory.js` 레코드 스키마 확장 (기존 `history.M1.json` 하위 호환 유지)**:
   ```json
   {
     "403050": {
@@ -88,11 +88,11 @@ Figma `Post-match (Final)` (`5094:9971`)의 모든 지표를 백엔드에서 자
     }
   }
   ```
-  - **Combo Break 감지**: `onTick` 중 각 플레이어의 이전 콤보(`prevCombo[i]`) 대비 급락(`prevCombo[i] >= 10 && currCombo < prevCombo[i]`, 또는 `miss`/`sliderBreaks` 증가) 시 `{ time, diff, player }`를 `breaks`에 기록.
-  - **Ranking(`ipcState === 4`) 최종 기록**: 기존 `score`/`acc`/`combo`/`miss`에 더해 `hits` (`300`, `100`, `50`, `miss`) 저장.
-  - **하위 호환**: 기존 2025 `history.M1.json` 로드 시 `breaks: []`, `hits: null` 등 누락 필드에 안전 기본값 보정.
-- [ ] **`GET /api/history/:matchCode` (및 `GET /api/history` 현재 매치)** REST 엔드포인트 추가
-  - 43KB+ 히스토리를 소켓으로 매 100ms 반복 송신하지 않고, 씬 진입 시 1회 조회 + 맵 종료(`Ranking`) 시에만 `history:update` 이벤트로 단건 push.
+  - **Combo Break 감지**: `onTick` 중 각 플레이어의 이전 콤보(`prevCombo[i]`) 대비 급락(`prevCombo[i] >= 10 && currCombo < prevCombo[i]`, 또는 `miss`/`sliderBreaks` 증가) 시 `{ time, diff, player }`를 `breaks`에 기록 (플레이어별 500ms 쿨다운 + 시간 롤백 동기화 포함).
+  - **Ranking(`ipcState === 4`) 최종 기록**: 기존 `score`/`acc`/`combo`/`miss`에 더해 `hits` (`300`, `100`, `50`, `miss`) 저장 및 Step 3.3 연동용 `"updated"` 이벤트 발행.
+  - **하위 호환**: 기존 2025 `history.M1.json` 로드 시 `breaks: []`, `hits: null` 등 누락 필드에 안전 기본값 보정 (`normalizeHistoryMap`), 매치 전환 시 이전 히스토리 잔존 방지.
+- [x] **`GET /api/history/:matchCode` (및 `GET /api/history` 현재 매치)** REST 엔드포인트 추가 (`apps/backend/src/api/history.js`)
+  - 43KB+ 히스토리를 소켓으로 매 100ms 반복 송신하지 않고, 씬 진입 시 1회 조회(`Cache-Control: no-store`, 경로 탐색 검증 포함) + 맵 종료(`Ranking`) 시에만 `history:update` 이벤트로 단건 push(Step 3.3 연결 예정).
 
 ### Step 3.3 — 도메인 분리 통신 프로토콜 (`#11` 해소 & `T-10` <100ms 달성) (`scope:core`)
 `apps/backend/src/update/index.js`의 `setInterval(() => this.io.emit("update", this.session), 100)`을 폐기하고 4개 도메인 채널로 분리한다.

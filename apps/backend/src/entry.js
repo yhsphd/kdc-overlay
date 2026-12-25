@@ -46,13 +46,16 @@ async function start(config, { osuApi }) {
     osuApi, // osu!APU client is initialized in index.js
   };
 
-  // API
-  const api = new Apis(config, { beefweb: clients.beefweb });
-  app.use("/api", api.router);
-
   // Info fetching and browser connection
   const update = new DataUpdater(config, io.of("/update"), clients);
   update.init();
+
+  // API
+  const api = new Apis(config, {
+    beefweb: clients.beefweb,
+    historyRecorder: update.managers.tosu.historyRecorder,
+  });
+  app.use("/api", api.router);
   app.use("/json", update.router);
 
   // SPA fallback for Vue Router history mode (exclude /api, /json, /socket.io)
