@@ -22,7 +22,7 @@
 | `#01` | **HIGH** | `async` | `core` | `apps/backend/src/update/dataManagers/spreadsheet/index.js:41` | ~~Google Sheets 폴링 루프 및 `matchChanged()` `.catch()` 누락~~ **(해결 완료: `4eccbc2`)** |
 | `#02` | **HIGH** | `bug` | `core` | `apps/backend/src/update/dataManagers/spreadsheet/sheetsApi.js:15` | ~~`range.includes("!") ? "range"` 문자열 리터럴 오타~~ **(해결 완료)** |
 | `#03` | **HIGH** | `bug/compat` | `core` | `apps/backend/src/api/fb2k/index.js:9`, `:37` | ~~`foo_controlserver` x64 미지원 + `albumart` 부재 시 영구 대기~~ **(해결 완료: `8f33d7b`)** |
-| `#04` | **HIGH** | `async/perf` | `core` | `apps/backend/src/update/dataManagers/fb2k.js:12` | 200ms 자기 서버 HTTP 루프백 폴링 + `.catch()` 누락 → **`.catch()` 임시 방어 완료, `src/clients/beefweb.js` DI + SSE 전환은 Milestone 3으로 통합 이관** |
+| `#04` | **HIGH** | `async/perf` | `core` | `apps/backend/src/update/dataManagers/fb2k.js:12` | ~~200ms 자기 서버 HTTP 루프백 폴링 + `.catch()` 누락~~ → **`src/clients/beefweb.js` DI 분리 + Beefweb SSE(`/api/query/updates`) + 로컬 위치 보간으로 완전 해결** |
 | `#05` | **HIGH** | `security` | `core` | `apps/backend/src/entry.js:17`, `apps/backend/src/update/dataManagers/control/index.js:21` | Socket.IO `cors: "*"` 및 `control` 이벤트 무인증 → **Milestone 4 신규 Control 체계(`apps/control` PWA + Companion HTTP API) 구축 시 `controlToken` 인증 및 CORS 제한 통합 적용 예정** |
 | `#06` | **HIGH** | `security` | `core` | `apps/backend/src/index.js:99` (`apps/backend/package.json` `pkg.assets`) | ~~`pkg.assets`에 `"credentials.json"` 포함~~ **(해결 완료: `1ef12e3`)** |
 | `#07` | **MEDIUM** | `deps/security` | `core` | `apps/backend/src/entry.js:3`, `apps/backend/src/update/dataManagers/gosumemory.js:1` | ~~취약/단종 패키지 `ip` / `websocket`~~ → **Node 내장 `os.networkInterfaces()` / `WebSocket` 교체 완료 (`1ef12e3`)** |
