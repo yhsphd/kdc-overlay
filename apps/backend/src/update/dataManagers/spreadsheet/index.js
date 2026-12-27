@@ -17,11 +17,12 @@ function getColumnLabels(firstRow) {
 }
 
 class SpreadsheetManager {
-  constructor(config, session, { sheets, osuApi }) {
+  constructor(config, session, { sheets, osuApi, onStateChange }) {
     this.config = config;
     this.session = session;
     this.fetcher = sheets;
     this.osuApi = osuApi;
+    this.onStateChange = onStateChange;
     this.matchInfo = [];
     this.allTeams = [];
     this.matchSchedule = ""; // CSL - Keep sheet's schedule separated with actual schedule in session
@@ -46,9 +47,10 @@ class SpreadsheetManager {
   async init() {
     this.setup();
 
-    this.scheduleLoop("updateOtherMatches", () =>
-      cslSheetAdapter.updateOtherMatches(this.fetcher, this.session, getColumnLabels)
-    );
+    this.scheduleLoop("updateOtherMatches", async () => {
+      await cslSheetAdapter.updateOtherMatches(this.fetcher, this.session, getColumnLabels);
+      this.onStateChange?.();
+    });
     this.scheduleLoop("updateMatchInfo", () => this.updateMatchInfo());
   }
 
@@ -103,6 +105,7 @@ class SpreadsheetManager {
     this.allTeams = cslSheetAdapter.buildCslAllTeams(rows, labels);
     this.session.teams = teamsData;
     this.session.CSL.teams = this.allTeams;
+    this.onStateChange?.();
     logger.info(consolePrefix + `Found teams ${teams} on sheet!`);
   }
 
@@ -113,6 +116,7 @@ class SpreadsheetManager {
       await this.updateMatchInfo(); // Update match info first
 
       this.session.schedule = this.matchSchedule; // CSL temporal change: timer control - update schedule value from the sheet only when the matchCode has changed
+      this.onStateChange?.();
 
       const rows = this.matchInfo;
 
@@ -137,6 +141,7 @@ class SpreadsheetManager {
           lines.join("\n")
       );
       this.session.stream_title = streamTitle;
+      this.onStateChange?.();
     } catch (err) {
       logger.error(consolePrefix + `reloadMatchData failed: ${err?.message || err}`);
     }
@@ -191,6 +196,7 @@ class SpreadsheetManager {
 
     if (mappool.length) {
       this.session.mappool = mappool;
+      this.onStateChange?.();
       logger.info(
         consolePrefix + `Found mappool <${mappoolName}> (size: ${mappool.length}) on sheet!`
       );
@@ -207,6 +213,7 @@ class SpreadsheetManager {
 
     this.matchInfo = rows;
     this.matchSchedule = cslSheetAdapter.applyMatchInfo(this.session, rows);
+    this.onStateChange?.();
   }
 }
 

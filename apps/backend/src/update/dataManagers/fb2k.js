@@ -24,9 +24,10 @@ const positionTickMs = 250;
 const albumArtBaseUrl = "/api/fb2k/albumart";
 
 class Fb2kManager {
-  constructor(config, session, { beefweb }) {
+  constructor(config, session, { beefweb, onLiveChange }) {
     this.beefweb = beefweb;
     this.npData = session.now_playing;
+    this.onLiveChange = onLiveChange;
 
     this.isPlaying = false;
     this.basePositionMs = 0;
@@ -78,6 +79,7 @@ class Fb2kManager {
       this.basePositionMs = positionMs;
       this.lastSyncAt = Date.now();
       this.isPlaying = player.playbackState === "playing";
+      this.onLiveChange?.();
     } else {
       this.resetToOsu();
     }
@@ -89,12 +91,14 @@ class Fb2kManager {
     const nextTime = this.basePositionMs + elapsed;
     this.npData.fb2k.time =
       this.npData.fb2k.length > 0 ? Math.min(nextTime, this.npData.fb2k.length) : nextTime;
+    this.onLiveChange?.();
   }
 
   resetToOsu() {
     this.isPlaying = false;
     this.currentTrackKey = "";
     this.npData.mode = "osu";
+    this.onLiveChange?.();
   }
 }
 

@@ -8,10 +8,11 @@ const { ControlEventHandlers } = require("./eventHandlers");
 const consolePrefix = "[Control] ";
 
 class ControlManager {
-  constructor(config, session, io) {
+  constructor(config, session, io, { onStateChange } = {}) {
     this.config = config;
     this.session = session;
     this.io = io;
+    this.onStateChange = onStateChange;
     this.handlers = new ControlEventHandlers(config, session);
   }
 
@@ -36,6 +37,7 @@ class ControlManager {
     if (!fs.existsSync(csvPath)) {
       logger.warn(consolePrefix + "people.csv not found; skipping.");
       this.session.CSL.people = [];
+      this.onStateChange?.();
       return;
     }
 
@@ -44,6 +46,7 @@ class ControlManager {
       logger.info(
         consolePrefix + `Loaded ${this.session.CSL.people.length} entries from people.csv`
       );
+      this.onStateChange?.();
     } catch (err) {
       logger.error(consolePrefix + `Failed to load people.csv: ${err?.message || err}`);
     }
@@ -63,6 +66,7 @@ class ControlManager {
         // Cannot read people.csv in the first time; not running loadPeopleList()
         logger.warn(consolePrefix + "people.csv removed.");
         this.session.CSL.people = [];
+        this.onStateChange?.();
       });
   }
 
@@ -71,9 +75,11 @@ class ControlManager {
     switch (data.type) {
       case "titleUpdate":
         this.handlers.updateTitle(data.data); // data: <String> new Stream Title
+        this.onStateChange?.();
         break;
       case "scheduleUpdate":
         this.handlers.updateSchedule(data.data); // data: <String> new schedule in ISO
+        this.onStateChange?.();
         break;
       case "showPersonCards":
         this.handlers.showPersonCards(data.data, io); // "data":{"duration":5,"people":[{"nick":"Fuvell","pfp":"https://a.ppy.sh/10220343","uid":"10220343","desc":"Host"}]}
