@@ -20,7 +20,11 @@ const consolePrefix = "[tosu] ";
 const maxChatLines = 100;
 
 class TosuManager {
-  constructor(config, session, { tosu, osuApi, onLiveChange, onStateChange }) {
+  constructor(
+    config,
+    session,
+    { tosu, osuApi, onLiveChange, onStateChange, readOnlyHistoryDisk = false }
+  ) {
     this.config = config;
     this.session = session;
     this.state = session.state;
@@ -36,7 +40,9 @@ class TosuManager {
     this.srFetchingMapId = null;
     this.srRetryAfter = 0;
     this.aspectLoaded = false;
-    this.historyRecorder = new CslHistoryRecorder(config, session);
+    this.historyRecorder = new CslHistoryRecorder(config, session, {
+      readOnlyDisk: readOnlyHistoryDisk,
+    });
   }
 
   /**

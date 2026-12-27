@@ -35,8 +35,9 @@ const consolePrefix = "[Update] ";
 const liveThrottleMs = 33;
 
 class DataUpdater {
-  constructor(config, io, clients) {
+  constructor(config, io, clients, { mock = false } = {}) {
     this.config = config;
+    this.mock = mock;
     // (Deep Copy) 모듈 캐시 싱글톤 오염 방지(테스트 격리 및 재초기화 안전성 확보)
     this.session = structuredClone(sessionTemplate);
     this.io = io;
@@ -76,6 +77,7 @@ class DataUpdater {
         osuApi: clients.osuApi,
         onLiveChange: callbacks.onLiveChange,
         onStateChange: callbacks.onStateChange,
+        readOnlyHistoryDisk: this.mock,
       }),
     };
   }
@@ -122,8 +124,11 @@ class DataUpdater {
    * 초기 설정·수동 맵풀 동기 로드 및 파일 변경 감시 등록
    */
   setup() {
-    // Load initial config synchronously before managers start polling
-    this.loadStreamConfig();
+    // --mock 모드에서는 시뮬레이터가 매치 시드·히스토리를 소유하므로 streamConfig 로드·감시를 건너뜀
+    if (!this.mock) {
+      // Load initial config synchronously before managers start polling
+      this.loadStreamConfig();
+    }
     this.loadManualMappool();
 
     // 초기 해시 기준점 고정 (초기 로드 직후 불필요한 중복 state 브로드캐스트 방지)
@@ -131,12 +136,14 @@ class DataUpdater {
 
     // Load streamConfig values and try to get mappool data from mappool.json
     // Update data whenever the files are changed
-    chokidar
-      .watch(this.config.paths.streamConfig, { awaitWriteFinish: { stabilityThreshold: 100 } })
-      .on("change", () => {
-        this.loadStreamConfig();
-        this.managers.spreadsheet.reloadMatchData(); // Will exit by itself if not in match mode
-      });
+    if (!this.mock) {
+      chokidar
+        .watch(this.config.paths.streamConfig, { awaitWriteFinish: { stabilityThreshold: 100 } })
+        .on("change", () => {
+          this.loadStreamConfig();
+          this.managers.spreadsheet.reloadMatchData(); // Will exit by itself if not in match mode
+        });
+    }
     chokidar
       .watch(this.config.paths.mappool, {
         ignoreInitial: true,

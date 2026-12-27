@@ -15,7 +15,8 @@
     "format:fix": "turbo run format:fix",
     "fix": "npm run lint:fix && npm run format:fix",
     "clean": "rimraf dist/ && turbo run clean",
-    "dev": "turbo run dev"
+    "dev": "turbo run dev",
+    "dev:mock": "turbo run dev:mock"
   },
   "devDependencies": {
     "@eslint/compat": "^2.0.5",

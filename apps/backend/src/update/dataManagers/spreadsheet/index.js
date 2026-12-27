@@ -45,6 +45,11 @@ class SpreadsheetManager {
   }
 
   async init() {
+    if (!this.fetcher) {
+      logger.info(consolePrefix + "Sheets client not provided; skipping spreadsheet polling.");
+      return;
+    }
+
     this.setup();
 
     this.scheduleLoop("updateOtherMatches", async () => {
@@ -110,7 +115,7 @@ class SpreadsheetManager {
   }
 
   async reloadMatchData() {
-    if (this.session.type !== "match") return; // Fetch match data only when in match mode
+    if (!this.fetcher || this.session.type !== "match") return; // Fetch match data only when in match mode
 
     try {
       await this.updateMatchInfo(); // Update match info first
