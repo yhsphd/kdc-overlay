@@ -2,10 +2,10 @@
  * CSL 매치별 플레이 히스토리(점수 차 그래프 로그, 콤보 브레이크 마커, 맵 최종 스탯·판정 수)를
  * 기록·정규화·조회·저장하는 레코더
  *
- * [기록 생명주기 (osu!tourney ipcState 기준)]
- * - ipcState === 3 (Playing): 현재 맵 히스토리 초기화 후 diff·콤보 브레이크 기록 시작 (재경기 시 기존 기록 리셋)
- * - ipcState === 1 (Idle): 기록 중단 및 직전 플레이어 상태 리셋
- * - ipcState === 4 (Ranking): 기록 중단, 최종 score/acc/maxCombo/miss/hits 기록 후 디스크 저장 및 "updated" 이벤트 발행
+ * [기록 생명주기 (osu!tourney ipcState Enum 기준)]
+ * - "playing" (3): 현재 맵 히스토리 초기화 후 diff·콤보 브레이크 기록 시작 (재경기 시 기존 기록 리셋)
+ * - "idle" (1):    기록 중단 및 직전 플레이어 상태 리셋
+ * - "ranking" (4): 기록 중단, 최종 score/acc/maxCombo/miss/hits 기록 후 디스크 저장 및 "updated" 이벤트 발행
  *
  * [CSL 2027 히스토리 레코드 스키마]
  * - log:    [timeMs, p1Score - p2Score][]  (diffSampleIntervalMs 간격 샘플링)
@@ -31,6 +31,8 @@ const { EventEmitter } = require("events");
 const fs = require("fs");
 const path = require("path");
 const logger = require("winston");
+
+const { IPC_STATE, normalizeIpcState } = require("../../templates/ipcState");
 
 const consolePrefix = "[CSL History] ";
 const diffSampleIntervalMs = 1000;
@@ -120,19 +122,19 @@ class CslHistoryRecorder extends EventEmitter {
   /**
    * 매치 코드에 해당하는 히스토리 파일 경로 반환 (`temp=true`면 임시 저장용 `.tmp.json`)
    */
-  getHistoryFilePath(matchCode = this.session.match_code, temp = false) {
+  getHistoryFilePath(matchCode = this.session.state.match_code, temp = false) {
     const baseDir = this.config.paths?.dataDir || process.cwd();
     return path.join(baseDir, `history.${matchCode}${temp ? ".tmp" : ""}.json`);
   }
 
   /**
-   * 기존 매치 히스토리 파일이 존재하면 2027 스키마로 정규화해 `session.CSL.history`로 복원
+   * 기존 매치 히스토리 파일이 존재하면 2027 스키마로 정규화해 `session.history`로 복원
    * - 파일이 없거나 매치 코드가 비어 있으면 이전 매치 데이터가 남지 않도록 빈 객체로 초기화
    */
   loadHistoryFile(matchCode) {
     if (!matchCode) {
-      this.session.CSL.history = {};
-      this.emit("loaded", { matchCode: "", full: this.session.CSL.history });
+      this.session.history = {};
+      this.emit("loaded", { matchCode: "", full: this.session.history });
       return;
     }
 
@@ -145,24 +147,24 @@ class CslHistoryRecorder extends EventEmitter {
             flag: "r",
           })
         );
-        this.session.CSL.history = normalizeHistoryMap(parsed);
+        this.session.history = normalizeHistoryMap(parsed);
         logger.info(consolePrefix + `Loaded match history from ${path.basename(historyPath)}!`);
       } catch (err) {
         logger.error(
           consolePrefix +
             `Failed to load match history from ${path.basename(historyPath)}: ${err?.message || err}`
         );
-        this.session.CSL.history = {};
+        this.session.history = {};
       }
     } else {
       // 이전 매치 히스토리가 새 매치 파일로 덮어쓰여 오염되는 것을 방지하기 위해 명시적으로 초기화
-      this.session.CSL.history = {};
+      this.session.history = {};
       logger.verbose(
         consolePrefix + `No history file found for match ${matchCode}; starting with empty history.`
       );
     }
 
-    this.emit("loaded", { matchCode, full: this.session.CSL.history });
+    this.emit("loaded", { matchCode, full: this.session.history });
   }
 
   /**
@@ -170,8 +172,8 @@ class CslHistoryRecorder extends EventEmitter {
    */
   getCurrentHistory() {
     return {
-      matchCode: this.session.match_code || "",
-      history: normalizeHistoryMap(this.session.CSL.history),
+      matchCode: this.session.state.match_code || "",
+      history: normalizeHistoryMap(this.session.history),
     };
   }
 
@@ -185,7 +187,7 @@ class CslHistoryRecorder extends EventEmitter {
       throw err;
     }
 
-    if (matchCode === this.session.match_code) {
+    if (matchCode === this.session.state.match_code) {
       // 현재 진행 중인 매치와 일치하면 디스크 플러시 전 최신 데이터를 포함한 인메모리 스냅샷을 반환
       return this.getCurrentHistory();
     }
@@ -220,7 +222,7 @@ class CslHistoryRecorder extends EventEmitter {
    * 히스토리 비동기 디스크 저장 요청 (이미 저장 중이면 pendingSave 플래그만 세워 직렬화)
    */
   saveHistoryFile() {
-    if (!this.session.match_code) return;
+    if (!this.session.state.match_code) return;
 
     if (this.isSaving) {
       this.pendingSave = true; // flushHistoryQueue의 do-while 루프에서 후속 1회 재실행
@@ -238,12 +240,12 @@ class CslHistoryRecorder extends EventEmitter {
     try {
       do {
         this.pendingSave = false;
-        const matchCode = this.session.match_code;
+        const matchCode = this.session.state.match_code;
         if (!matchCode) break;
 
         const tmpPath = this.getHistoryFilePath(matchCode, true);
         const finalPath = this.getHistoryFilePath(matchCode);
-        const content = JSON.stringify(this.session.CSL.history);
+        const content = JSON.stringify(this.session.history);
 
         await fs.promises.writeFile(tmpPath, content, "utf8");
         await fs.promises.rename(tmpPath, finalPath);
@@ -263,31 +265,32 @@ class CslHistoryRecorder extends EventEmitter {
     this.lastDiffSaveTime = -diffSampleIntervalMs;
     this.lastDiskFlushTime = -tickFlushIntervalMs;
     this.prevPlayerStates = [];
-    this.session.CSL.history[mapId] = createEmptyMapHistory();
+    this.session.history[mapId] = createEmptyMapHistory();
   }
 
   /**
    * osu!tourney ipcState 전환 시 기록 시작/중단 및 Ranking 최종 결과 저장 처리
    */
   onIpcStateChanged(newState, data) {
+    const stateName = normalizeIpcState(newState);
     const mapId = data?.beatmap?.id;
     const clients = Array.isArray(data?.tourney?.clients) ? data.tourney.clients : [];
-    if (newState === 3) {
+    if (stateName === IPC_STATE.PLAYING) {
       // Playing 진입 (같은 맵 재경기 시에도 기존 기록 초기화)
       logger.info(`[tourney] Started playing map ${mapId}!`);
       this.initMapHistory(mapId);
       this.recordingDiff = true;
-    } else if (newState === 1) {
+    } else if (stateName === IPC_STATE.IDLE) {
       // Idle
       logger.info("[tourney] osu!tourney now idle!");
       this.recordingDiff = false;
       this.prevPlayerStates = [];
-    } else if (newState === 4) {
+    } else if (stateName === IPC_STATE.RANKING) {
       // Ranking
       logger.info("[tourney] Finished playing the map!");
       this.recordingDiff = false;
       this.prevPlayerStates = [];
-      const entry = this.session.CSL.history[mapId];
+      const entry = this.session.history[mapId];
       if (entry) {
         entry.score = clients.map((x) => x?.play?.score ?? 0);
         entry.acc = clients.map((x) => x?.play?.accuracy ?? 0);
@@ -296,7 +299,7 @@ class CslHistoryRecorder extends EventEmitter {
         entry.hits = clients.map((x) => extractClientHits(x));
         this.saveHistoryFile();
         this.emit("updated", {
-          matchCode: this.session.match_code || "",
+          matchCode: this.session.state.match_code || "",
           mapId: String(mapId),
           entry,
         });
@@ -358,7 +361,7 @@ class CslHistoryRecorder extends EventEmitter {
   onTick(data) {
     if (!this.recordingDiff) return;
     const mapId = data?.beatmap?.id;
-    const entry = this.session.CSL.history[mapId];
+    const entry = this.session.history[mapId];
     const clients = Array.isArray(data?.tourney?.clients) ? data.tourney.clients : [];
     if (!entry || clients.length < 2) return;
 

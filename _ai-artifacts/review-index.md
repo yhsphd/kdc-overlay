@@ -1,9 +1,9 @@
 # CSL 2027 코드베이스 인라인 리뷰 인덱스 (`REVIEW(csl-2027)`)
 
-> **최초 작성일**: 2026-12-13 / **최종 갱신**: 2026-12-25 (`csl-2027` @ `cb57af0`)  
+> **최초 작성일**: 2026-12-13 / **최종 갱신**: 2026-12-26 (`csl-2027` — Step 3.3 `#11` 해결)  
 > **대상 브랜치**: `csl-2027`  
 > **진행 요약 (총 25건)**:
-> - **백엔드 (`#01`~`#14`)**: 해결 완료 **9건** (`#01`~`#04`, `#06`~`#10`) · M3/M5 예정 **2건** (`#11`, `#05`) · 2027 룰 확정 대기 **3건** (`#12`~`#14`)
+> - **백엔드 (`#01`~`#14`)**: 해결 완료 **10건** (`#01`~`#04`, `#06`~`#11`) · M5 예정 **1건** (`#05`) · 2027 룰 확정 대기 **3건** (`#12`~`#14`)
 > - **프론트엔드 (`#15`~`#25`)**: 구 2025 패치 중단 → M3.5(스토어 `#21` 폐기) / M4(2027 신규 3씬 전면 교체로 `#15`~`#17`, `#19`, `#20` 자연 폐기 · 기존 6씬 `#18`, `#22`~`#24` 정리) 이관 · 2027 룰 확정 대기 **1건** (`#25`)
 
 ---
@@ -31,7 +31,7 @@
 | `#08` | **MEDIUM** | `async/perf` | `csl` | `apps/backend/src/update/dataManagers/cslHistory.js` | ~~인게임 1초마다 `fs.writeFileSync` 동기 덮어쓰기~~ **(해결 완료: `0118f01` — 비동기 원자적 저장 `tmp`→`rename` + 직렬 큐 + 5초 플러시)** |
 | `#09` | **MEDIUM** | `async` | `core` | `apps/backend/src/update/dataManagers/tosu.js` *(구 `gosumemory.js`)* | ~~`taskDone` 비동기 플래그 데드코드 버그~~ **(해결 완료: `e3b307e` + `a251fef` `difficulty_rating` 필드 교정)** |
 | `#10` | **MEDIUM** | `async` | `csl` | `apps/backend/src/update/dataManagers/control/index.js` | ~~`people.csv` 감시 `.catch()` 누락 및 `all` 이벤트 중복 실행~~ **(해결 완료: `0118f01`)** |
-| `#11` | **HIGH** | `perf` | `core` | `apps/backend/src/update/index.js` | 100ms 전체 `session` 풀 브로드캐스트 병목 → **Milestone 3 Step 3.3 채널 분리 대상** |
+| `#11` | **HIGH** | `perf` | `core` | `apps/backend/src/update/index.js` | ~~100ms 전체 `session` 풀 브로드캐스트 병목~~ **(해결 완료: M3 Step 3.3 — `sync`/`live`(33ms 스로틀)/`state`(SHA-256 diff, `chat` 100줄 cap)/`history:update` 채널 분리)** |
 | `#12` | **INFO** | `rule-deferred` | `csl` | `apps/backend/src/update/dataManagers/spreadsheet/index.js` | `Mappool` 시트 4컬럼 스키마 불일치 → `mappool.json` 수동 의존 (Milestone 5, 2027 시트 확정 후 개선 검토) |
 | `#13` | **INFO** | `rule-deferred` | `csl` | `apps/backend/src/update/dataManagers/spreadsheet/cslSheetAdapter.js` | `Schedule` 시트 `M1`~`M5` 브래킷 및 고정 `slice` 인덱스 하드코딩 (Milestone 5, 2027 룰 확정 후 일반화) |
 | `#14` | **INFO** | `rule-deferred` | `csl` | `apps/backend/src/update/dataManagers/spreadsheet/index.js` | KDC 2v2 유산 `players[1]`(`uid2`) 더미 슬롯 생성 (Milestone 5, 2027 포맷 확정 후 정리) |
