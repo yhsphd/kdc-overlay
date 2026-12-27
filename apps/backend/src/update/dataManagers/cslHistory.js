@@ -107,10 +107,11 @@ function isValidMatchCode(matchCode) {
 }
 
 class CslHistoryRecorder extends EventEmitter {
-  constructor(config, session) {
+  constructor(config, session, { readOnlyDisk = false } = {}) {
     super();
     this.config = config;
     this.session = session;
+    this.readOnlyDisk = readOnlyDisk;
     this.lastDiffSaveTime = -diffSampleIntervalMs;
     this.lastDiskFlushTime = -tickFlushIntervalMs;
     this.recordingDiff = false;
@@ -222,7 +223,8 @@ class CslHistoryRecorder extends EventEmitter {
    * 히스토리 비동기 디스크 저장 요청 (이미 저장 중이면 pendingSave 플래그만 세워 직렬화)
    */
   saveHistoryFile() {
-    if (!this.session.state.match_code) return;
+    // `--mock` 모드(`readOnlyDisk: true`)에서는 로컬 `runtime/history.*.json` 보호를 위해 디스크 쓰기를 생략
+    if (this.readOnlyDisk || !this.session.state.match_code) return;
 
     if (this.isSaving) {
       this.pendingSave = true; // flushHistoryQueue의 do-while 루프에서 후속 1회 재실행

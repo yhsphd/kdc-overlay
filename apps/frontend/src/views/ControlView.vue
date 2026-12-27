@@ -6,6 +6,7 @@ import TimerSetControl from "@/components/ControlView/TimerSetControl.vue";
 import PersonCardControl from "@/components/ControlView/PersonCardControl.vue";
 import ConnectionInfo from "@/components/ConnectionInfo.vue";
 import TitleSetControl from "@/components/ControlView/TitleSetControl.vue";
+import MockControl from "@/components/ControlView/MockControl.vue";
 
 const state = useOverlayDataStore();
 
@@ -32,6 +33,8 @@ function reconnect() {
     </div>
 
     <div class="control-divider"></div>
+
+    <MockControl></MockControl>
 
     <h3>Set Title</h3>
     <TitleSetControl></TitleSetControl>

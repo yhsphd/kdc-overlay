@@ -8,6 +8,7 @@ const logger = require("winston");
 const { Apis } = require("./api");
 const { DataUpdater } = require("./update");
 const { BeefwebClient, TosuClient, SheetsClient } = require("./clients");
+const { MockSimulator } = require("./mock");
 
 function getLocalIpAddress() {
   const interfaces = os.networkInterfaces();
@@ -22,7 +23,7 @@ function getLocalIpAddress() {
   return "127.0.0.1";
 }
 
-async function start(config, { osuApi }) {
+async function start(config, { osuApi, mock = false }) {
   const app = express();
   const server = http.createServer(app);
   // REVIEW(csl-2027) [#05 | HIGH | security | scope:core] Socket.IO 전체 Origin 허용(`cors: "*"`) 및 제어 이벤트 무인증 (신규 Control 체계 구축 시 통합 예정)
@@ -34,26 +35,60 @@ async function start(config, { osuApi }) {
     },
   });
 
+  app.use(express.json());
+
+  // Vite 개발 서버(:5173) 및 동일 LAN 컨트롤 UI에서 REST API(`/api/history`, `/api/mock/*`) 호출 허용
+  // (M5 신규 Control 체계 도입 시 `#05` CORS 제한 정책과 함께 통합 관리 예정)
+  app.use("/api", (req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    if (req.method === "OPTIONS") {
+      return res.status(204).end();
+    }
+    return next();
+  });
+
   // Static Folder
   const publicDir = path.join(__dirname, "..", "public");
   app.use("/", express.static(publicDir));
 
-  // Shared external I/O clients
-  const clients = {
-    beefweb: new BeefwebClient(config.fb2k?.beefweb),
-    tosu: new TosuClient(config),
-    sheets: new SheetsClient(config),
-    osuApi, // osu!APU client is initialized in index.js
-  };
+  // Shared external I/O clients (--mock 모드에서는 MockSimulator 클라이언트 주입)
+  let mockSimulator = null;
+  let clients;
+  if (mock) {
+    mockSimulator = new MockSimulator();
+    clients = {
+      beefweb: mockSimulator.beefwebClient,
+      tosu: mockSimulator.tosuClient,
+      sheets: null,
+      osuApi: mockSimulator.osuApiClient,
+    };
+  } else {
+    clients = {
+      beefweb: new BeefwebClient(config.fb2k?.beefweb),
+      tosu: new TosuClient(config),
+      sheets: new SheetsClient(config),
+      osuApi, // osu!API client is initialized in index.js
+    };
+  }
 
   // Info fetching and browser connection
-  const update = new DataUpdater(config, io.of("/update"), clients);
+  const update = new DataUpdater(config, io.of("/update"), clients, { mock });
   update.init();
+
+  if (mockSimulator) {
+    mockSimulator.attach(update);
+    logger.warn(
+      "[Mock] Running in MOCK mode — external tosu/Sheets/fb2k/osu!api disabled; /api/mock/* enabled (disk history writes disabled)."
+    );
+  }
 
   // API
   const api = new Apis(config, {
     beefweb: clients.beefweb,
     historyRecorder: update.managers.tosu.historyRecorder,
+    mockSimulator,
   });
   app.use("/api", api.router);
   app.use("/json", update.router);

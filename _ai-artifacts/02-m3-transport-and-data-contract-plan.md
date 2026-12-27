@@ -1,8 +1,8 @@
 # Milestone 3 상세 실행 계획서 — 통신 · 클라이언트 계층 개편 및 2027 데이터 계약
 
-> **최초 작성일**: 2026-12-22 / **최종 갱신**: 2026-12-26  
+> **최초 작성일**: 2026-12-22 / **최종 갱신**: 2026-12-27  
 > **상위 문서**: `legacy/00-initial-master-plan.md`, `legacy/01-monorepo-bootstrap-and-audit-plan.md`  
-> **기준 커밋**: `csl-2027` (`159a6ec` + Step 3.3 구현 완료)  
+> **기준 커밋**: `csl-2027` (`e29b5ae` + Step 3.4 구현 완료)  
 > **외부 참조**: `_ai-artifacts/local-refs.md` (gitignored)
 
 ---
@@ -15,7 +15,7 @@
 | :---: | --- | :---: | --- |
 | **Milestone 1** | 모노레포 통합 · 런타임 격리 · 코드 감사 | ✅ **완료** | `main`(v2026.3.0) 기반 `csl-2027` 브랜치, `apps/backend` + `apps/frontend`, `--data-dir`/`runtime/`, `#01`~`#25` 인라인 리뷰 주석 |
 | **Milestone 2** | 백엔드 핵심 버그 · 안정성 보완 | ✅ **완료** *(구 프론트 패치 중단)* | 백엔드 `#01`~`#03`, `#04`(임시 `.catch`), `#06`~`#10` 완료. 구 2025 프론트 버그(`#15`~`#24`)는 2027 전면 리디자인과 겹치므로 **불필요한 사전 리팩터링을 중단**하고 M3(스토어)/M4(신규 UI)에 흡수 |
-| **Milestone 3** | **통신 · 클라이언트 계층 · 2027 데이터 계약 & Mock 기반** | 🚧 **진행 중** *(Step 3.1~3.3 완료)* | `src/clients/` DI 분리(`#04`) ✅, `tosu` v2 ✅, 2027 히스토리 스키마(`hits` 4종 + `breaks`) & REST API ✅, 도메인 분리 통신(`#11`) ✅, 로컬 Mock 시뮬레이터, 프론트 신규 Pinia 스토어(`#21` 폐기) |
+| **Milestone 3** | **통신 · 클라이언트 계층 · 2027 데이터 계약 & Mock 기반** | 🚧 **진행 중** *(Step 3.1~3.4 완료)* | `src/clients/` DI 분리(`#04`) ✅, `tosu` v2 ✅, 2027 히스토리 스키마(`hits` 4종 + `breaks`) & REST API ✅, 도메인 분리 통신(`#11`) ✅, 로컬 Mock 시뮬레이터 ✅, 프론트 신규 Pinia 스토어(`#21` 폐기) |
 | **Milestone 4** | **CSL 2027 프론트엔드 리디자인 구현** | ⏳ **M3 직후** | 공통 2027 토큰·헤더·타임라인 컴포넌트 + 확정된 2027 씬(`Post-match` → `Ingame` → `Ban&Pick` → 재사용/개편 확정 씬) 순차 구현 및 미사용 씬 정리 |
 | **Milestone 5** | **신규 Control (`apps/control` PWA) · Companion · 2027 시트/룰** | ⏳ **운영 룰 확정 후** | 태블릿/노트북용 `apps/control` PWA 분리, `POST /api/control/*` + `Bitfocus Companion`(`T-17`), `#05`(`controlToken`/CORS) 통합, 2027 확정 시트·룰(`#12`~`#14`, `#25`) 반영 |
 | **Milestone 6** | **실장비 리허설 & Prove Items 검증** | ⏳ **현장 전** | `GPD Win Max 2`(25~28W) `T-10`(<100ms), `T-17`, `T-26`(`EPSON EB-1985WU`), `T-27`, `T-28`(4~6시간) 검증 및 증빙 기록 |
@@ -111,14 +111,14 @@ Figma `Post-match (Final)` (`5094:9971`)의 모든 지표를 백엔드에서 자
 
 - **디버그 엔드포인트 `/json`**: `{ state, live, history }` 통합 상태 스냅샷을 그대로 반환해 브라우저 디버깅 편의 유지.
 
-### Step 3.4 — 로컬 Mock / Replay 시뮬레이터 (`--mock`) (`scope:core` + `scope:csl`)
+### Step 3.4 — 로컬 Mock / Replay 시뮬레이터 (`--mock`) (`scope:core` + `scope:csl`) ✅
 `osu!tourney` / `tosu` / Google Sheets 없이도 프론트엔드 전 씬을 실데이터로 개발·검증할 수 있는 모드를 추가한다.
 
-- [ ] CLI 옵션 `--mock` 추가 (`npm run dev:mock` 스크립트 등록)
-  - `MockTosuClient` / `MockBeefwebClient`를 DI로 주입해 실제 `TosuManager` → `CslHistoryRecorder` → `DataUpdater` 파이프라인을 그대로 통과시키되, `runtime/history.*.json` 실데이터 보호를 위해 `--mock` 모드에서는 히스토리 디스크 쓰기를 메모리 전용으로 격리.
+- [x] CLI 옵션 `--mock` 추가 (`npm run dev:mock` 스크립트 등록)
+  - `MockTosuClient` / `MockBeefwebClient` / `MockOsuApiClient`를 DI로 주입해 실제 `TosuManager` → `CslHistoryRecorder` → `DataUpdater` 파이프라인을 그대로 통과시키되, `runtime/history.*.json` 실데이터 보호를 위해 `--mock` 모드에서는 히스토리 디스크 쓰기를 메모리 전용(`readOnlyDisk: true`)으로 격리.
   - `runtime/mappool.json`, `runtime/people.csv` 및 2027 스키마 샘플 매치/밴픽/히스토리 시드를 로드해 즉시 `sync`/`state`/`live`/`history` 발행.
-  - 디버그 HTTP 제어 API (`GET /api/mock/status`, `POST /api/mock/preset`, `POST /api/mock/banpick`, `POST /api/mock/play`, `POST /api/mock/score`, `POST /api/mock/finish`, `POST /api/mock/phase`, `POST /api/mock/fb2k` — `--mock` 모드에서만 마운트)로 밴픽 진행·인게임 점수차 변화·콤보 브레이크·맵 종료(`Ranking`)·Post-match 전환을 즉시 시뮬레이션 가능.
-- [ ] **`ControlView.vue` 내 자립형 `<MockControl />` 개발자 제어 UI 추가 (`--mock` 활성 시에만 표시)**
+  - 디버그 HTTP 제어 API (`GET /api/mock/status`, `POST /api/mock/preset`, `POST /api/mock/banpick`, `POST /api/mock/play`, `POST /api/mock/score`, `POST /api/mock/finish`, `POST /api/mock/phase`, `POST /api/mock/fb2k`, `POST /api/mock/person-cards` — `--mock` 모드에서만 마운트)로 밴픽 진행·인게임 점수차 변화·콤보 브레이크·맵 종료(`Ranking`)·Post-match 전환을 즉시 시뮬레이션 가능.
+- [x] **`ControlView.vue` 내 자립형 `<MockControl />` 개발자 제어 UI 추가 (`--mock` 활성 시에만 표시)**
   - `GET /api/mock/status`가 `200 OK`일 때만 렌더링되고, Pinia 스토어에 의존하지 않고 `/api/mock/*` REST API만 직접 호출하는 독립 컴포넌트 1개로 격리 (Step 3.5 스토어 개편 영향 없음, M5 `apps/control` 분리 시 선택적 이관/제거 용이).
 
 ### Step 3.5 — 프론트엔드 신규 Pinia 스토어 계층 선행 구축 (`#21` 폐기) (`scope:csl`)
