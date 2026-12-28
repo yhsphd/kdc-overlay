@@ -1,10 +1,10 @@
 # CSL 2027 코드베이스 인라인 리뷰 인덱스 (`REVIEW(csl-2027)`)
 
-> **최초 작성일**: 2026-12-13 / **최종 갱신**: 2026-12-26 (`csl-2027` — Step 3.3 `#11` 해결)  
+> **최초 작성일**: 2026-12-13 / **최종 갱신**: 2026-12-27 (`csl-2027` — Step 3.5 `#18`, `#21`, `#22` 해결)  
 > **대상 브랜치**: `csl-2027`  
 > **진행 요약 (총 25건)**:
 > - **백엔드 (`#01`~`#14`)**: 해결 완료 **10건** (`#01`~`#04`, `#06`~`#11`) · M5 예정 **1건** (`#05`) · 2027 룰 확정 대기 **3건** (`#12`~`#14`)
-> - **프론트엔드 (`#15`~`#25`)**: 구 2025 패치 중단 → M3.5(스토어 `#21` 폐기) / M4(2027 신규 3씬 전면 교체로 `#15`~`#17`, `#19`, `#20` 자연 폐기 · 기존 6씬 `#18`, `#22`~`#24` 정리) 이관 · 2027 룰 확정 대기 **1건** (`#25`)
+> - **프론트엔드 (`#15`~`#25`)**: 해결 완료 **3건** (`#18`, `#21`, `#22`) · M4 신규 3씬 전면 교체 시 자연 폐기 **5건** (`#15`~`#17`, `#19`, `#20`) · M4 디자인/데이터 정리 **2건** (`#23`, `#24`) · 2027 룰 확정 대기 **1건** (`#25`)
 
 ---
 
@@ -45,11 +45,11 @@
 | `#15` | **CRITICAL** | `bug` | `csl` | `ResultDiffComponent.vue`, `MapBox.vue` | `history` computed ref `.value` 누락 → **M4 `Post-match`/`Ban&Pick` 2027 전면 교체 시 폐기·재작성** |
 | `#16` | **CRITICAL** | `bug` | `csl` | `ScoreDiffGraph.vue` | `minX/maxX/minY/maxY` 비반응형 상수 + 0-span `viewBox` → **M4 `Post-match (Final)` 2027 신규 그래프 컴포넌트로 재작성** |
 | `#17` | **CRITICAL** | `bug` | `csl` | `PostmatchScene.vue` | `maxPages` 비반응형 고정 → **M4 `Post-match (Final)` 전면 교체 시 폐기·재작성** |
-| `#18` | **HIGH** | `bug` | `csl` | `CountdownScene.vue` | `Object.keys()` 문자열 키 `.schedule` 접근 → **M3.5 기존 6씬 스토어 연결 개편 시 함께 수정** |
+| `#18` | **HIGH** | `bug` | `csl` | `CountdownScene.vue` | ~~`Object.keys()` 문자열 키 `.schedule` 접근~~ **(해결 완료: M3 Step 3.5 — `m[a]?.schedule` 정렬 및 초기 undefined 가드)** |
 | `#19` | **HIGH** | `bug` | `csl` | `IngameBar.vue` | `(ov.bo ? ov.bo : 0 + 1) / 2 + 1` 우선순위 오류 → **M4 `Ingame` UI 전면 교체 시 폐기** |
 | `#20` | **HIGH** | `bug` | `csl` | `IngameBottomBar.vue` | `computed` 자기참조 및 사이드이펙트 변이 → **M4 `Ingame` UI 전면 교체 시 폐기** |
-| `#21` | **HIGH** | `perf/bug` | `csl` | `apps/frontend/src/assets/utils.js` | `deepMerge` 배열→객체 오염 + `intObjectToArray` 우회, `pageSwitcher` 타이머 미해제 → **M3.5 신규 Pinia 스토어 도입 시 폐기** |
-| `#22` | **MEDIUM** | `async/memory` | `csl` | `CameraScene.vue`, `PersonCard.vue`, `CountdownScene.vue` | `socket.on`/`setInterval`/`setTimeout` `onUnmounted` 미해제 → **M3.5 기존 6씬 스토어 연결 개편 시 함께 수정** |
+| `#21` | **HIGH** | `perf/bug` | `csl` | `apps/frontend/src/assets/utils.js` | ~~`deepMerge` 배열→객체 오염 + `intObjectToArray` 우회, `pageSwitcher` 타이머 미해제~~ **(해결 완료: M3 Step 3.5 — `shallowRef` 도메인 스토어 + `usePageSwitcher` Composable 전환)** |
+| `#22` | **MEDIUM** | `async/memory` | `csl` | `CameraScene.vue`, `PersonCard.vue`, `CountdownScene.vue` | ~~`socket.on`/`setInterval`/`setTimeout` `onUnmounted` 미해제~~ **(해결 완료: M3 Step 3.5 — 기존 6씬 및 `TimerSetControl` 전원 `onUnmounted` 정리)** |
 | `#23` | **MEDIUM** | `perf/build` | `csl` | `apps/frontend/src/assets/base.css` | `Novecento` 폰트 빌드 타임 `ENOENT`, `testbg.png`, `backdrop-filter` → **M4 디자인 토큰 정비 시 해결** |
 | `#24` | **MEDIUM** | `arch` | `csl` | `AnalysisScene.vue` | `badges_separated.csv` 정적 번들 포함 → **M3.5/M4 데이터 정리 시 분리 검토** |
 | `#25` | **INFO** | `rule-deferred` | `csl` | `BracketsComponent.vue`, `stores/order.js` | 6강(`M1`~`M5`) 브래킷 및 ABBA 4밴 규칙 하드코딩 → **Milestone 5 (2027 룰 확정 후 일반화)** |

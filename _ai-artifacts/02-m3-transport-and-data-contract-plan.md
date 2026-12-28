@@ -2,7 +2,7 @@
 
 > **최초 작성일**: 2026-12-22 / **최종 갱신**: 2026-12-27  
 > **상위 문서**: `legacy/00-initial-master-plan.md`, `legacy/01-monorepo-bootstrap-and-audit-plan.md`  
-> **기준 커밋**: `csl-2027` (`e29b5ae` + Step 3.4 구현 완료)  
+> **기준 커밋**: `csl-2027` (`03ad6f5` + Step 3.5 구현 완료)  
 > **외부 참조**: `_ai-artifacts/local-refs.md` (gitignored)
 
 ---
@@ -15,7 +15,7 @@
 | :---: | --- | :---: | --- |
 | **Milestone 1** | 모노레포 통합 · 런타임 격리 · 코드 감사 | ✅ **완료** | `main`(v2026.3.0) 기반 `csl-2027` 브랜치, `apps/backend` + `apps/frontend`, `--data-dir`/`runtime/`, `#01`~`#25` 인라인 리뷰 주석 |
 | **Milestone 2** | 백엔드 핵심 버그 · 안정성 보완 | ✅ **완료** *(구 프론트 패치 중단)* | 백엔드 `#01`~`#03`, `#04`(임시 `.catch`), `#06`~`#10` 완료. 구 2025 프론트 버그(`#15`~`#24`)는 2027 전면 리디자인과 겹치므로 **불필요한 사전 리팩터링을 중단**하고 M3(스토어)/M4(신규 UI)에 흡수 |
-| **Milestone 3** | **통신 · 클라이언트 계층 · 2027 데이터 계약 & Mock 기반** | 🚧 **진행 중** *(Step 3.1~3.4 완료)* | `src/clients/` DI 분리(`#04`) ✅, `tosu` v2 ✅, 2027 히스토리 스키마(`hits` 4종 + `breaks`) & REST API ✅, 도메인 분리 통신(`#11`) ✅, 로컬 Mock 시뮬레이터 ✅, 프론트 신규 Pinia 스토어(`#21` 폐기) |
+| **Milestone 3** | **통신 · 클라이언트 계층 · 2027 데이터 계약 & Mock 기반** | ✅ **완료** *(Step 3.1~3.5 완료)* | `src/clients/` DI 분리(`#04`) ✅, `tosu` v2 ✅, 2027 히스토리 스키마(`hits` 4종 + `breaks`) & REST API ✅, 도메인 분리 통신(`#11`) ✅, 로컬 Mock 시뮬레이터 ✅, 프론트 신규 Pinia 스토어(`#21` 폐기) & `JsonTree` ✅ |
 | **Milestone 4** | **CSL 2027 프론트엔드 리디자인 구현** | ⏳ **M3 직후** | 공통 2027 토큰·헤더·타임라인 컴포넌트 + 확정된 2027 씬(`Post-match` → `Ingame` → `Ban&Pick` → 재사용/개편 확정 씬) 순차 구현 및 미사용 씬 정리 |
 | **Milestone 5** | **신규 Control (`apps/control` PWA) · Companion · 2027 시트/룰** | ⏳ **운영 룰 확정 후** | 태블릿/노트북용 `apps/control` PWA 분리, `POST /api/control/*` + `Bitfocus Companion`(`T-17`), `#05`(`controlToken`/CORS) 통합, 2027 확정 시트·룰(`#12`~`#14`, `#25`) 반영 |
 | **Milestone 6** | **실장비 리허설 & Prove Items 검증** | ⏳ **현장 전** | `GPD Win Max 2`(25~28W) `T-10`(<100ms), `T-17`, `T-26`(`EPSON EB-1985WU`), `T-27`, `T-28`(4~6시간) 검증 및 증빙 기록 |
@@ -121,19 +121,19 @@ Figma `Post-match (Final)` (`5094:9971`)의 모든 지표를 백엔드에서 자
 - [x] **`ControlView.vue` 내 자립형 `<MockControl />` 개발자 제어 UI 추가 (`--mock` 활성 시에만 표시)**
   - `GET /api/mock/status`가 `200 OK`일 때만 렌더링되고, Pinia 스토어에 의존하지 않고 `/api/mock/*` REST API만 직접 호출하는 독립 컴포넌트 1개로 격리 (Step 3.5 스토어 개편 영향 없음, M5 `apps/control` 분리 시 선택적 이관/제거 용이).
 
-### Step 3.5 — 프론트엔드 신규 Pinia 스토어 계층 선행 구축 (`#21` 폐기) (`scope:csl`)
+### Step 3.5 — 프론트엔드 신규 Pinia 스토어 계층 선행 구축 (`#21` 폐기) (`scope:csl`) ✅
 Milestone 4의 2027 신규 씬들이 깨끗한 데이터 계층 위에 올라갈 수 있도록 `apps/frontend/src/stores/`를 재구성한다.
 
-- [ ] `deepMerge` + `intObjectToArray` 폐기 (`utils.js` 정리)
-- [ ] 도메인 분리 스토어 구성 (**`shallowRef` + 불변 스냅샷 교체**, 백엔드 `{ state, live, history }`와 1:1 일치):
+- [x] `deepMerge` + `intObjectToArray` 폐기 (`utils.js` 정리, `usePageSwitcher` Composable 전환으로 `#21` 해소)
+- [x] 도메인 분리 스토어 구성 (**`shallowRef` + 불변 스냅샷 교체**, 백엔드 `{ state, live, history }`와 1:1 일치):
   - `useSocketStore` (`stores/socket.js`): 연결 상태, `sync`/`live`/`state`/`history:update` 수신 및 각 도메인 스토어에 직접 대입(배열 원본 유지!)
   - `useLiveStore` (`stores/live.js`): `now_playing`, `lobby`, `ipcState` (`shallowRef`)
   - `useMatchStore` (`stores/match.js`): `teams`, `mappool`, `progress`, `schedule`, `stream_title`, `chat`, `CSL.matches`, `CSL.teams`, `CSL.people` (`shallowRef`)
   - `useHistoryStore` (`stores/history.js`): `/api/history` 초기 로드 + `history:update` 반응형 갱신 (`shallowRef`)
-- [ ] **`OverlayDataPreview` 개편 (구 `vue3-json-viewer` `JsonArray` 초기화 문제 근본 해결)**:
-  - `vue3-json-viewer`를 **경로 문자열(`Set<string>`) 기반 자체 경량 `JsonTree.vue`(~60줄)**로 교체해 배열/객체 참조가 매 틱 바뀌어도 펼침 상태를 100% 유지.
+- [x] **`OverlayDataPreview` 개편 (구 `vue3-json-viewer` `JsonArray` 초기화 문제 근본 해결)**:
+  - `vue3-json-viewer`를 **경로 문자열(`Set<string>`) 기반 자체 경량 `JsonTree.vue`**로 교체해 배열/객체 참조가 30Hz로 바뀌어도 펼침 상태를 100% 유지(Chromium 실브라우저 검증 완료).
   - **`state` / `live` / `history` 탭 분리** + **`live` Freeze(일시정지) 토글** 추가 (고속 변동 값 확인·복사 편의, M5 `apps/control` 이관에도 그대로 재사용).
-- [ ] 기존 6개 씬(`Countdown`, `Outro`, `Intro`, `Brackets`, `Analysis`, `Camera`)은 **디자인 변경 없이** 새 스토어 데이터 바인딩으로만 교체하고(`#18`, `#22` 함께 수정), 2027 신규 3개 씬(`Ban&Pick`, `Ingame`, `Post-match`)은 섹션 5 확정 방침에 따라 M4에서 전환.
+- [x] 기존 6개 씬(`Countdown`, `Outro`, `Intro`, `Brackets`, `Analysis`, `Camera`)은 **디자인 변경 없이** 새 스토어 데이터 바인딩으로만 교체하고(`#18`, `#22` 함께 수정), 2027 신규 3개 씬(`Ban&Pick`, `Ingame`, `Post-match`)은 섹션 5 확정 방침에 따라 M4에서 전환(호환 임포트만 정리).
 
 ---
 
