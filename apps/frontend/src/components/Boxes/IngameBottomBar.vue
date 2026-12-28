@@ -3,14 +3,14 @@ import { computed, ref } from "vue";
 import LogoComponent from "../LogoComponent.vue";
 import CountUp from "vue-countup-v3";
 import { useOrderStore } from "@/stores/order";
-import { useOverlayDataStore } from "@/stores/socket";
+import { useLiveStore } from "@/stores/live";
 import OverflowText from "../OverflowText.vue";
-import { clamp, intObjectToArray } from "@/assets/utils";
+import { clamp } from "@/assets/utils";
 
 const ov = useOrderStore();
-const state = useOverlayDataStore();
+const liveStore = useLiveStore();
 
-const mapToShow = computed(() => state.data?.now_playing?.osu);
+const mapToShow = computed(() => liveStore.nowPlaying?.osu);
 const statsToShow = computed(() => mapToShow.value?.stats?.modified);
 
 // REVIEW(csl-2027) [#20 | HIGH | bug | scope:csl] `computed` 내부 자기참조(`liveScores.value`) 및 사이드이펙트 변이
@@ -22,7 +22,7 @@ const liveScores = computed(() => {
     // eslint-disable-next-line vue/no-side-effects-in-computed-properties
     liveScoresBak.value = liveScores.value;
   }
-  return intObjectToArray(state.data?.lobby?.scores);
+  return liveStore.lobby?.scores || [0, 0];
 });
 // const liveScores = computed(() => [125600, 100000]);
 const diffBak = computed(() => liveScoresBak.value[0] - liveScoresBak.value[1]);

@@ -1,17 +1,17 @@
 <script setup>
-import { useOverlayDataStore } from "@/stores/socket";
+import { useMatchStore } from "@/stores/match";
 import MatchComponent from "./BracketsComponent/MatchComponent.vue";
 import { computed } from "vue";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
 
 defineProps({
   wide: Boolean,
 });
 
-const matches = computed(() => state.data?.CSL?.matches);
-const teams = computed(() => state.data?.CSL?.teams);
-const code = computed(() => state.data?.match_code);
+const matches = computed(() => matchStore.csl?.matches);
+const teams = computed(() => matchStore.csl?.teams);
+const code = computed(() => matchStore.matchCode);
 </script>
 
 <template>

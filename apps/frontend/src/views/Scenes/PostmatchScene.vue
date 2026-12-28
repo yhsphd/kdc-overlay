@@ -7,7 +7,6 @@ import MapBox from "@/components/MapBox.vue";
 import ResultDiffComponent from "@/components/ResultDiffComponent.vue";
 import { useOrderStore } from "@/stores/order";
 import { computed, ref } from "vue";
-import { intObjectToArray } from "@/assets/utils";
 
 const ov = useOrderStore();
 
@@ -25,7 +24,7 @@ const turnPage = (turn) => {
 };
 
 const pickOrders = computed(() => {
-  const order = intObjectToArray(ov.order);
+  const order = ov.order || [];
   const picks = [];
   for (let i = 0; i < order.length; i++) {
     if (order[i].pick) {

@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from "vue";
-import { useOverlayDataStore } from "@/stores/socket";
+import { useSocketStore } from "@/stores/socket";
 import OverlayDataPreview from "@/components/ControlView/OverlayDataPreview.vue";
 import TimerSetControl from "@/components/ControlView/TimerSetControl.vue";
 import PersonCardControl from "@/components/ControlView/PersonCardControl.vue";
@@ -8,12 +8,12 @@ import ConnectionInfo from "@/components/ConnectionInfo.vue";
 import TitleSetControl from "@/components/ControlView/TitleSetControl.vue";
 import MockControl from "@/components/ControlView/MockControl.vue";
 
-const state = useOverlayDataStore();
+const socketStore = useSocketStore();
 
 const stagedRootUrl = ref();
 
 function reconnect() {
-  state.reconnectTo(stagedRootUrl.value);
+  socketStore.reconnectTo(stagedRootUrl.value);
 }
 </script>
 

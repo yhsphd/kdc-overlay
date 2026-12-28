@@ -1,18 +1,18 @@
 <script setup>
 import AnalysisBox from "@/components/Boxes/AnalysisBox.vue";
-import { colors, intObjectToArray, osuPfpUrl } from "@/assets/utils";
-import { useOverlayDataStore } from "@/stores/socket";
+import { colors, osuPfpUrl } from "@/assets/utils";
+import { useMatchStore } from "@/stores/match";
 import { computed } from "vue";
 // REVIEW(csl-2027) [#24 | MEDIUM | arch | scope:csl] `badges_separated.csv`가 프론트엔드 번들에 정적 포함(`?raw`)됨
 //   현상: 선수 목록이나 업적 텍스트 1줄만 수정해도 프론트엔드를 다시 빌드·복사해야 함
 //   제안: `people.csv`처럼 백엔드 `runtime/`에서 로드하여 세션 또는 REST API(`/api/badges`)로 서빙하도록 분리
 import badgesCSV from "@/assets/badges_separated.csv?raw";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
 
-const teams = computed(() => intObjectToArray(state.data?.teams));
-const players = computed(() => teams.value.map((x) => x.players[0]));
-const badges = computed(() => players.value.map((x) => getPlayerBadges(x.nick)));
+const teams = computed(() => matchStore.teams);
+const players = computed(() => teams.value.map((x) => x?.players?.[0]));
+const badges = computed(() => players.value.map((x) => getPlayerBadges(x?.nick)));
 
 const getPlayerBadges = (nick) => {
   const lines = badgesCSV.split(/\r?\n/);
@@ -53,29 +53,31 @@ const getPlayerBadges = (nick) => {
         >
           P{{ i + 1 }}
         </div>
-        <div class="nick">{{ players[i].nick }}</div>
+        <div class="nick">{{ players[i]?.nick }}</div>
       </div>
       <AnalysisBox :color="col === 'red' ? 'cslRed' : 'cslBlue'">
         <div class="box box1">
-          <img class="pfp" :src="osuPfpUrl(players[i].id)" />
+          <img class="pfp" :src="osuPfpUrl(players[i]?.id)" />
           <div class="rank horizontal-box poppins">
             <div class="globe"></div>
-            <div>#{{ players[i].rank }} ({{ Math.round(players[i]?.pp).toLocaleString() }}pp)</div>
+            <div>
+              #{{ players[i]?.rank }} ({{ Math.round(players[i]?.pp || 0).toLocaleString() }}pp)
+            </div>
           </div>
           <div class="commentWrapper">
-            <div class="comment theJamsil absolute-center">{{ teams[i].comment }}</div>
+            <div class="comment theJamsil absolute-center">{{ teams[i]?.comment }}</div>
           </div>
         </div>
         <div class="box box2">
           <div class="header horizontal-box">
-            <div class="novecento">Achivements ({{ badges[i].length }})</div>
+            <div class="novecento">Achivements ({{ badges[i]?.length || 0 }})</div>
             <div style="flex-grow: 1"></div>
             <div class="theJamsil">업적</div>
           </div>
           <div class="contents">
             <div
               class="badgeWrapper horizontal-box poppins"
-              v-for="(badge, j) in badges[i]"
+              v-for="(badge, j) in badges[i] || []"
               :key="j"
             >
               <img class="badge" :src="badge[0]" />

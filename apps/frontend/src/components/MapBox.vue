@@ -3,10 +3,12 @@ import { computed } from "vue";
 import OverflowText from "./OverflowText.vue";
 import { useOrderStore } from "@/stores/order";
 import ScoreDiffGraph from "./ScoreDiffGraph.vue";
-import { useOverlayDataStore } from "@/stores/socket";
-import { getMappool, intObjectToArray } from "@/assets/utils";
+import { useMatchStore } from "@/stores/match";
+import { useHistoryStore } from "@/stores/history";
+import { getMappool } from "@/assets/utils";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
+const historyStore = useHistoryStore();
 
 const props = defineProps({
   type: String,
@@ -26,11 +28,11 @@ const masterHeight = computed(() => {
   }
 });
 
-const mappool = computed(() => intObjectToArray(state.data?.mappool));
+const mappool = computed(() => matchStore.mappool);
 const pick = computed(() => (props.pickData ? props.pickData : ov.lastPick));
 const code = computed(() => pick.value?.code);
 const map = computed(() => getMappool(mappool.value, code.value));
-const history = computed(() => state.data?.CSL?.history);
+const history = computed(() => historyStore.history);
 const mapHistory = computed(() => {
   const defaultValue = {
     log: [],

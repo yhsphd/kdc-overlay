@@ -1,15 +1,17 @@
 <script setup>
-import { useOverlayDataStore } from "@/stores/socket";
 import { computed, ref } from "vue";
+import { useMatchStore } from "@/stores/match";
+import { useSocketStore } from "@/stores/socket";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
+const socketStore = useSocketStore();
 
-const currentTitle = computed(() => state?.data?.stream_title);
+const currentTitle = computed(() => matchStore.streamTitle);
 const stagedTitle = ref("");
 
 function change() {
   // SEND EVENT TO BACKEND
-  state.sendControlEvent("titleUpdate", stagedTitle.value);
+  socketStore.sendControlEvent("titleUpdate", stagedTitle.value);
   alert("Stream title changed to " + stagedTitle.value);
 }
 </script>

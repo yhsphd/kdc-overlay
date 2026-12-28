@@ -1,10 +1,12 @@
 <script setup>
-import { getMappool, intObjectToArray } from "@/assets/utils";
+import { getMappool } from "@/assets/utils";
 import { useOrderStore } from "@/stores/order";
-import { useOverlayDataStore } from "@/stores/socket";
+import { useMatchStore } from "@/stores/match";
+import { useHistoryStore } from "@/stores/history";
 import { computed } from "vue";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
+const historyStore = useHistoryStore();
 const ov = useOrderStore();
 
 const props = defineProps({
@@ -12,11 +14,11 @@ const props = defineProps({
   pickData: Object,
 });
 
-const mappool = computed(() => intObjectToArray(state.data?.mappool));
+const mappool = computed(() => matchStore.mappool);
 const pick = computed(() => (props.pickData ? props.pickData : ov.lastPick));
 const code = computed(() => pick.value?.code);
 const map = computed(() => getMappool(mappool.value, code.value));
-const history = computed(() => state.data?.CSL?.history);
+const history = computed(() => historyStore.history);
 const mapHistory = computed(() => {
   const defaultValue = {
     log: [],

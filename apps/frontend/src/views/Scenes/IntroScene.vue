@@ -1,37 +1,47 @@
 <script setup>
-import { osuPfpUrl, pageSwitcher, secondsLeft, secondsToMMSS } from "@/assets/utils";
-import { onMounted, ref, computed } from "vue";
+import { osuPfpUrl, secondsLeft, secondsToMMSS } from "@/assets/utils";
+import { usePageSwitcher } from "@/composables/usePageSwitcher";
+import { onMounted, onUnmounted, ref, computed } from "vue";
 
 import LogoComponent from "@/components/LogoComponent.vue";
 import BracketsComponent from "@/components/BracketsComponent.vue";
 
-import { useOverlayDataStore } from "@/stores/socket";
+import { useMatchStore } from "@/stores/match";
 import IntroBox from "@/components/Boxes/IntroBox.vue";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
 
 const players = computed(() => [
-  state.data?.teams?.[0].players[0],
-  state.data?.teams?.[1].players[0],
+  matchStore.teams?.[0]?.players?.[0],
+  matchStore.teams?.[1]?.players?.[0],
 ]);
 
-const timeLeftString = ref();
+const timeLeftString = ref("");
+let timerId = null;
 
-const rightPageSwitcher = ref(new pageSwitcher(["brackets", "sponsor"], [50000, 10000]));
+const rightPageSwitcher = usePageSwitcher(["brackets", "sponsor"], [50000, 10000]);
 
 const bracketsContainerRef = ref();
 
 const onWheel = (event) => {
+  if (!bracketsContainerRef.value) return;
   bracketsContainerRef.value.scrollLeft += event.deltaY / 10; // Convert vertical scroll to horizontal
 };
 
 onMounted(() => {
-  setInterval(() => {
-    const diff = secondsLeft(state.data?.schedule);
+  timerId = setInterval(() => {
+    const diff = secondsLeft(matchStore.schedule);
     timeLeftString.value = diff >= 0 ? secondsToMMSS(diff) : "00:00";
   }, 1000);
 
-  rightPageSwitcher.value.init();
+  rightPageSwitcher.init();
+});
+
+onUnmounted(() => {
+  if (timerId !== null) {
+    clearInterval(timerId);
+    timerId = null;
+  }
 });
 </script>
 
@@ -58,13 +68,17 @@ onMounted(() => {
                 <div class="player red">
                   <div class="nick">{{ players[0]?.nick }}</div>
                   <div class="stats">
-                    #{{ players[0]?.rank }} ({{ Math.round(players[0]?.pp).toLocaleString() }}pp)
+                    #{{ players[0]?.rank }} ({{
+                      Math.round(players[0]?.pp || 0).toLocaleString()
+                    }}pp)
                   </div>
                 </div>
                 <div class="player blue">
                   <div class="nick">{{ players[1]?.nick }}</div>
                   <div class="stats">
-                    #{{ players[1]?.rank }} ({{ Math.round(players[1]?.pp).toLocaleString() }}pp)
+                    #{{ players[1]?.rank }} ({{
+                      Math.round(players[1]?.pp || 0).toLocaleString()
+                    }}pp)
                   </div>
                 </div>
               </div>
@@ -74,7 +88,7 @@ onMounted(() => {
         <div class="divider"></div>
         <div class="section">
           <Transition name="switchPage" mode="out-in">
-            <div class="page" v-if="rightPageSwitcher.currPage === 'brackets'">
+            <div class="page" v-if="rightPageSwitcher.currPage.value === 'brackets'">
               <div class="header" @click="rightPageSwitcher.advancePage">
                 <div>BRACKET</div>
                 <div style="flex-grow: 1"></div>
@@ -88,7 +102,7 @@ onMounted(() => {
             </div>
           </Transition>
           <Transition name="switchPage" mode="out-in">
-            <div class="page" v-if="rightPageSwitcher.currPage === 'sponsor'">
+            <div class="page" v-if="rightPageSwitcher.currPage.value === 'sponsor'">
               <div class="header" @click="rightPageSwitcher.advancePage">
                 <div>SPONSORED BY</div>
               </div>

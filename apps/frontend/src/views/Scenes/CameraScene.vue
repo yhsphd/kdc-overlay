@@ -2,11 +2,11 @@
 import BottomBar from "@/components/Camera/BottomBar.vue";
 import PersonCard from "@/components/Camera/PersonCard.vue";
 import { socket } from "@/stores/socket";
-import { ref, computed } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 
 const personCardsData = ref();
 const lefts = computed(() => {
-  const personCardCount = personCardsData.value?.people.length;
+  const personCardCount = personCardsData.value?.people?.length;
   switch (personCardCount) {
     case 1:
       return ["50%"];
@@ -22,10 +22,13 @@ const showPersonCards = (res) => {
   personCardsData.value = res;
 };
 
-// REVIEW(csl-2027) [#22 | MEDIUM | async/memory | scope:csl] `socket.on("showPersonCards")` 리스너 `onUnmounted` 미해제
-//   현상: 라우트 이동·HMR마다 싱글톤 `socket`에 리스너가 중복 누적됨
-//   제안: `onMounted`에서 등록하고 `onUnmounted(() => socket.off("showPersonCards", showPersonCards))`로 해제
-socket.on("showPersonCards", (res) => showPersonCards(res));
+onMounted(() => {
+  socket.on("showPersonCards", showPersonCards);
+});
+
+onUnmounted(() => {
+  socket.off("showPersonCards", showPersonCards);
+});
 </script>
 
 <template>

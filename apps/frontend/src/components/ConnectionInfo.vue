@@ -1,15 +1,15 @@
 <script setup>
 import { computed } from "vue";
-import { useOverlayDataStore } from "@/stores/socket";
+import { useSocketStore } from "@/stores/socket";
 
-const state = useOverlayDataStore();
+const socketStore = useSocketStore();
 
 const currentUri = computed(() => {
-  const res = state.getURI();
+  const res = socketStore.getURI();
   return res ? res : "";
 });
 
-const connected = computed(() => state.connected);
+const connected = computed(() => socketStore.connected);
 </script>
 
 <template>

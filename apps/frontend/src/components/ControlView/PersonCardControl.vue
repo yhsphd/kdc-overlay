@@ -1,14 +1,16 @@
 <script setup>
-import { useOverlayDataStore } from "@/stores/socket";
 import { ref, computed } from "vue";
+import { useMatchStore } from "@/stores/match";
+import { useSocketStore } from "@/stores/socket";
 import RangeDropdown from "../RangeDropdown.vue";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
+const socketStore = useSocketStore();
 
 const defaultDuration = 5;
 const duration = ref(defaultDuration);
 const count = ref(1);
-const people = computed(() => state.data?.CSL?.people);
+const people = computed(() => matchStore.csl?.people || []);
 const selected = ref([0, 0, 0]);
 
 function reset() {
@@ -20,9 +22,12 @@ function reset() {
 }
 
 function sendTrigger() {
-  state.sendControlEvent("showPersonCards", {
+  socketStore.sendControlEvent("showPersonCards", {
     duration: duration.value,
-    people: selected.value.slice(0, count.value).map((x) => people.value[x]),
+    people: selected.value
+      .slice(0, count.value)
+      .map((x) => people.value[x])
+      .filter(Boolean),
   });
 }
 </script>
@@ -43,7 +48,7 @@ function sendTrigger() {
       <tbody>
         <tr>
           <td class="stageElement" v-for="(personI, i) in selected.slice(0, count)" :key="i">
-            <img class="pfp" :src="people?.[personI].pfp" />
+            <img class="pfp" :src="people?.[personI]?.pfp" />
             <table class="attributes">
               <tbody>
                 <tr v-for="(attr, label) in people?.[personI]" :key="label">

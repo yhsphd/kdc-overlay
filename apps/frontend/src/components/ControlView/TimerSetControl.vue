@@ -1,14 +1,18 @@
 <script setup>
-import { ref, computed, onMounted } from "vue";
-import { useOverlayDataStore } from "@/stores/socket";
+import { ref, computed, onMounted, onUnmounted } from "vue";
+import { useMatchStore } from "@/stores/match";
+import { useSocketStore } from "@/stores/socket";
 import { secondsToMMSS, toISOStringTimezoneOffset } from "@/assets/utils";
 import HmsSelection from "./HmsSelection.vue";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
+const socketStore = useSocketStore();
 
 const secondsLeft = ref(0);
 const durationSelection = ref([0, 0, 0]);
 const deadlineSelection = ref([0, 0, 0]);
+
+let timerId = null;
 
 const timeLeftString = computed(() => {
   return (secondsLeft.value < 0 ? "-" : "") + secondsToMMSS(secondsLeft.value);
@@ -31,7 +35,7 @@ function setValue(type) {
       break;
   }
   // SEND EVENT TO BACKEND
-  state.sendControlEvent("scheduleUpdate", target.toISOString());
+  socketStore.sendControlEvent("scheduleUpdate", target.toISOString());
   alert("Timer updated to " + toISOStringTimezoneOffset(target));
 }
 
@@ -48,11 +52,18 @@ function resetValue(type) {
 }
 
 onMounted(() => {
-  setInterval(() => {
-    secondsLeft.value = (new Date(state.data.schedule) - new Date()) / 1000;
+  timerId = setInterval(() => {
+    secondsLeft.value = (new Date(matchStore.schedule) - new Date()) / 1000;
   }, 100);
 
   resetValue("deadline");
+});
+
+onUnmounted(() => {
+  if (timerId !== null) {
+    clearInterval(timerId);
+    timerId = null;
+  }
 });
 </script>
 
@@ -69,7 +80,7 @@ onMounted(() => {
         <tr>
           <td colspan="2">
             <div>Current Timer</div>
-            <div class="mono">{{ toISOStringTimezoneOffset(state.data.schedule) }}</div>
+            <div class="mono">{{ toISOStringTimezoneOffset(matchStore.schedule) }}</div>
           </td>
         </tr>
         <tr>

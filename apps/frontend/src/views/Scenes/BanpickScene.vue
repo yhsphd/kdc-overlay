@@ -6,16 +6,16 @@ import LogoComponent from "@/components/LogoComponent.vue";
 import OverflowText from "@/components/OverflowText.vue";
 import MapBox from "@/components/MapBox.vue";
 
-import { useOverlayDataStore } from "@/stores/socket";
+import { useMatchStore } from "@/stores/match";
 import { computed } from "vue";
-import { intObjectToArray, secondsToMMSS } from "@/assets/utils";
+import { secondsToMMSS } from "@/assets/utils";
 import { useOrderStore } from "@/stores/order";
 import ResultDiffComponent from "@/components/ResultDiffComponent.vue";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
 const ov = useOrderStore();
 
-const mappool = computed(() => intObjectToArray(state.data?.mappool));
+const mappool = computed(() => matchStore.mappool);
 const mapToShow = computed(() => ov.lastPickedMap);
 const statsToShow = computed(() =>
   mapToShow.value.stats?.modified ? mapToShow.value.stats.modified : mapToShow.value.stats

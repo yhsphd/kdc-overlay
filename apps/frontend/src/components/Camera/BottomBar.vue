@@ -1,24 +1,33 @@
 <script setup>
-import { pageSwitcher, secondsLeft, secondsToMMSS } from "@/assets/utils";
+import { secondsLeft, secondsToMMSS } from "@/assets/utils";
+import { usePageSwitcher } from "@/composables/usePageSwitcher";
 import LogoComponent from "@/components/LogoComponent.vue";
 
-import { useOverlayDataStore } from "@/stores/socket";
-import { computed, onMounted, ref } from "vue";
+import { useMatchStore } from "@/stores/match";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
 
-const timeLeftString = ref();
-const title = computed(() => state.data?.stream_title);
+const timeLeftString = ref("");
+const title = computed(() => matchStore.streamTitle);
+let timerId = null;
 
-const logoSwitcher = ref(new pageSwitcher(["csl", "sponsor"], [50000, 10000]));
+const logoSwitcher = usePageSwitcher(["csl", "sponsor"], [50000, 10000]);
 
 onMounted(() => {
-  setInterval(() => {
-    const diff = secondsLeft(state.data?.schedule);
+  timerId = setInterval(() => {
+    const diff = secondsLeft(matchStore.schedule);
     timeLeftString.value = diff >= 0 ? secondsToMMSS(diff) : "00:00";
   }, 1000);
 
-  logoSwitcher.value.init();
+  logoSwitcher.init();
+});
+
+onUnmounted(() => {
+  if (timerId !== null) {
+    clearInterval(timerId);
+    timerId = null;
+  }
 });
 </script>
 
@@ -29,7 +38,7 @@ onMounted(() => {
         <div class="content" style="height: 100%">
           <Transition name="switchPage" mode="out-in">
             <LogoComponent
-              v-if="logoSwitcher.currPage === 'sponsor'"
+              v-if="logoSwitcher.currPage.value === 'sponsor'"
               class="logo absolute-center"
               type="sponsor"
               :invert="true"
@@ -37,7 +46,7 @@ onMounted(() => {
           ></Transition>
           <Transition name="switchPage" mode="out-in">
             <LogoComponent
-              v-if="logoSwitcher.currPage === 'csl'"
+              v-if="logoSwitcher.currPage.value === 'csl'"
               class="logo absolute-center"
               type="white"
               :invert="true"

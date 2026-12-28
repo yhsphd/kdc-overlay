@@ -1,23 +1,24 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import OverflowText from "../OverflowText.vue";
-import { intObjectToArray, osuPfpUrl, secondsToMMSS } from "@/assets/utils";
+import { osuPfpUrl, secondsToMMSS } from "@/assets/utils";
 
 const props = defineProps({
   next: Boolean,
   match: Object,
-  teams: Object,
+  teams: [Array, Object],
   wide: Boolean,
 });
 
 const schedule = computed(() => new Date(props.match?.schedule));
 
 const players = computed(() => {
-  return intObjectToArray(props.match?.players).map((x) => props.teams[x]);
+  const list = Array.isArray(props.match?.players) ? props.match.players : [];
+  return list.map((x) => props.teams?.[x]);
 });
 
 const scores = computed(() =>
-  props.match?.result && Object.keys(props.match?.result).length ? props.match?.result : [0, 0]
+  Array.isArray(props.match?.result) && props.match.result.length ? props.match.result : [0, 0]
 );
 const win = computed(() => {
   if (scores.value?.[0] === scores.value?.[1]) {

@@ -2,9 +2,9 @@
 import { range } from "@/assets/utils";
 import LogoComponent from "../LogoComponent.vue";
 import { useOrderStore } from "@/stores/order";
-import { useOverlayDataStore } from "@/stores/socket";
+import { useMatchStore } from "@/stores/match";
 
-const state = useOverlayDataStore();
+const matchStore = useMatchStore();
 const ov = useOrderStore();
 </script>
 
@@ -62,7 +62,7 @@ const ov = useOrderStore();
       <div class="absolute-center-horizontal" style="bottom: -16px">
         <div class="matchNumber horizontal-box">
           <div class="colorband red"></div>
-          <div class="content">Match {{ state.data?.match_code?.replace(/\D/g, "") }}</div>
+          <div class="content">Match {{ matchStore.matchCode?.replace(/\D/g, "") }}</div>
           <div class="colorband blue"></div>
         </div>
       </div>

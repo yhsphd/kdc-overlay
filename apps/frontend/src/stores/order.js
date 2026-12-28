@@ -1,20 +1,22 @@
 import { computed } from "vue";
 import { defineStore } from "pinia";
-import { intObjectToArray, numToTeamCol } from "@/assets/utils";
-import { useOverlayDataStore } from "./socket";
+import { numToTeamCol } from "@/assets/utils";
+import { useMatchStore } from "./match";
+import { useLiveStore } from "./live";
 
 export const useOrderStore = defineStore("order", () => {
-  const state = useOverlayDataStore();
+  const matchStore = useMatchStore();
+  const liveStore = useLiveStore();
 
-  const firstBan = computed(() => numToTeamCol(state.data?.progress?.first_ban));
-  const firstPick = computed(() => numToTeamCol(state.data?.progress?.first_pick));
+  const firstBan = computed(() => numToTeamCol(matchStore.progress?.first_ban));
+  const firstPick = computed(() => numToTeamCol(matchStore.progress?.first_pick));
 
-  const teams = computed(() => state.data?.teams);
+  const teams = computed(() => matchStore.teams);
 
-  const order = computed(() => intObjectToArray(state.data?.progress?.order));
+  const order = computed(() => matchStore.progress?.order || []);
 
-  const setScores = computed(() => state.data?.lobby?.set_scores);
-  const bo = computed(() => state.data?.bo);
+  const setScores = computed(() => liveStore.lobby?.set_scores || [0, 0]);
+  const bo = computed(() => matchStore.bo);
 
   // REVIEW(csl-2027) [#25 | INFO | rule-deferred | scope:csl] 밴픽 규칙(ABBA 4밴, `order.length < 4`, BO 승수 계산) 하드코딩
   //   현상: 2025년 규칙(팀당 2밴 ABBA + 교차 픽)이 고정되어 있어 2027년 밴 수/프로텍트/페이즈 룰 변경 시 수정 필요
@@ -50,7 +52,7 @@ export const useOrderStore = defineStore("order", () => {
     return !finished.value && !defending.value && order.value[order.value.length - 1]?.win === -1;
   });
   const finished = computed(() => {
-    if (!setScores.value) return null;
+    if (!setScores.value || !bo.value) return false;
 
     return setScores.value[0] === (bo.value + 1) / 2 || setScores.value[1] === (bo.value + 1) / 2;
   });
@@ -59,7 +61,7 @@ export const useOrderStore = defineStore("order", () => {
     finished.value ? (setScores.value[0] > setScores.value[1] ? "red" : "blue") : null
   );
 
-  const curmap = computed(() => state.data?.progress?.curmap);
+  const curmap = computed(() => matchStore.progress?.curmap);
   const unavailableMaps = computed(() => {
     const uMaps = { banned: [], red: [], blue: [], highlight: "" };
 
@@ -83,12 +85,14 @@ export const useOrderStore = defineStore("order", () => {
   });
   const tb = computed(
     () =>
-      setScores.value?.[0] + setScores.value?.[1] >= bo.value ||
-      (setScores.value?.[0] === (bo.value - 1) / 2 && setScores.value?.[1] === (bo.value - 1) / 2)
+      bo.value > 0 &&
+      (setScores.value?.[0] + setScores.value?.[1] >= bo.value ||
+        (setScores.value?.[0] === (bo.value - 1) / 2 &&
+          setScores.value?.[1] === (bo.value - 1) / 2))
   );
   const lastPick = computed(() => order.value.at(-1));
-  const mappool = computed(() => intObjectToArray(state.data?.mappool));
-  const currentMap = computed(() => state.data?.now_playing?.osu);
+  const mappool = computed(() => matchStore.mappool);
+  const currentMap = computed(() => liveStore.nowPlaying?.osu);
   const lastPickedMap = computed(() => {
     for (let i = 0; i < mappool.value.length; i++) {
       if (mappool.value[i].code === lastPick.value?.code) {

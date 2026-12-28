@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import LogoComponent from "@/components/LogoComponent.vue";
 
 const words = ["WATCHING", "PLAYING", "ATTENDING", "SUPPORTING", "STAFFING"];
@@ -11,11 +11,16 @@ const height = ref();
 const hold = 1500;
 const swipe = 500;
 
+let swipeTimer = null;
+let holdTimer = null;
+
 const cycle = () => {
-  setTimeout(() => {
+  swipeTimer = setTimeout(() => {
+    if (!liftRef.value) return;
     liftRef.value.style.transitionDuration = swipe + "ms";
     liftRef.value.style.transform = "translateY(-50%)";
-    setTimeout(() => {
+    holdTimer = setTimeout(() => {
+      if (!liftRef.value) return;
       liftRef.value.style.transitionDuration = "0ms";
       ind.value = ind.value == words.length - 1 ? 0 : ind.value + 1;
       liftRef.value.style.transform = "translateY(0)";
@@ -25,8 +30,13 @@ const cycle = () => {
 };
 
 onMounted(() => {
-  height.value = liftRef.value.clientHeight;
+  height.value = liftRef.value?.clientHeight;
   cycle();
+});
+
+onUnmounted(() => {
+  clearTimeout(swipeTimer);
+  clearTimeout(holdTimer);
 });
 </script>
 
