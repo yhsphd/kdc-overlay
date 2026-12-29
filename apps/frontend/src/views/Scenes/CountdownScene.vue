@@ -29,9 +29,6 @@ const np = computed(() => {
 
 const title = computed(() => np.value?.title || "");
 const artist = computed(() => np.value?.artist || "");
-const duration = computed(() => (np.value?.length || 1) / 1000);
-const position = computed(() => (np.value?.time || 0) / 1000);
-const positionFrac = computed(() => (position.value / duration.value) * 100);
 
 const switcher = usePageSwitcher(["nowPlaying", "nextMatch"], [10000, 50000]);
 
@@ -78,41 +75,42 @@ onUnmounted(() => {
 
 <template>
   <div class="master-countdown-scene scene">
-    <LogoComponent class="logo absolute-center-horizontal" type="white"></LogoComponent>
+    <LogoComponent class="logo absolute-center-horizontal" type="year"></LogoComponent>
+    <!--TODO: Ability to change text from control panel -->
     <div class="header absolute-center">Time to Event</div>
-    <div class="timeLeft absolute-center">{{ timeLeftString }}</div>
-    <div class="middleArea absolute-center" @click="switcher.advancePage()">
+    <div class="timeLeft absolute-center-horizontal">{{ timeLeftString }}</div>
+    <div class="middleArea" @click="switcher.advancePage()">
       <Transition name="switchPage" mode="out-in">
         <div
           v-if="switcher.currPage.value === 'nowPlaying'"
-          class="nowPlaying horizontal-box"
+          class="nowPlaying"
           :key="switcher.currPage.value"
         >
-          <div class="label">Now Playing</div>
-          <div class="value">
-            <OverflowText class="title" :speed="100" :key="artist + title"
-              >{{ artist }} - {{ title }}</OverflowText
-            >
-            <div class="progressBar">
-              <div class="position" :style="{ width: positionFrac + '%' }"></div>
-            </div>
-          </div></div
-      ></Transition>
+          <span class="label">Now Playing</span>
+          <span class="divider"></span>
+          <OverflowText class="value" :speed="100" :key="artist + title">
+            {{ artist }} - {{ title }}
+          </OverflowText>
+        </div>
+      </Transition>
       <Transition name="switchPage" mode="out-in">
         <div
           v-if="switcher.currPage.value === 'nextMatch'"
-          class="nextMatch horizontal-box"
+          class="nextMatch"
           :key="switcher.currPage.value"
         >
-          <div class="label">Next Match</div>
-          <div class="value">
-            <OverflowText class="matchup" :key="nextMatch?.code"
-              >{{ bracket }} - {{ teams?.[nextMatch?.players?.[0]]?.nick || "???" }} vs.
-              {{ teams?.[nextMatch?.players?.[1]]?.nick || "???" }}</OverflowText
-            >
-          </div>
-        </div></Transition
-      >
+          <span class="label">Next Match</span>
+          <span class="divider"></span>
+          <OverflowText
+            class="value"
+            :speed="100"
+            :key="`${nextMatch?.code}-${teams?.[nextMatch?.players?.[0]]?.nick}-${teams?.[nextMatch?.players?.[1]]?.nick}`"
+          >
+            [{{ bracket }}] {{ teams?.[nextMatch?.players?.[0]]?.nick || "???" }} vs.
+            {{ teams?.[nextMatch?.players?.[1]]?.nick || "???" }}
+          </OverflowText>
+        </div>
+      </Transition>
     </div>
     <LogoComponent class="sponsor absolute-center-horizontal" type="sponsor"></LogoComponent>
   </div>
@@ -127,47 +125,60 @@ onUnmounted(() => {
 
 .logo {
   top: 92px;
-  width: 144px;
+  height: 56px;
 }
 
 .header {
-  top: 300px;
-  font-size: 48px;
+  top: 228px;
+  font-size: 64px;
   font-weight: 800;
   letter-spacing: 8px;
 }
 
 .timeLeft {
+  top: 320px;
   font-weight: 800;
   font-size: 360px;
   letter-spacing: 20px;
 }
 
 .middleArea {
+  position: absolute;
   top: 760px;
   height: 60px;
-  width: 1120px;
+  width: 100%;
   font-weight: 800;
   font-size: 40px;
   letter-spacing: 4px;
-  justify-content: center;
 }
 
-.middleArea > * {
+.middleArea > div {
   position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .label {
-  text-align: center;
-  width: 300px;
-  padding-right: 60px;
-  line-height: 50px;
+  flex-shrink: 0;
+}
+
+.divider {
+  height: 36px;
+  width: 2px;
+  background: white;
+  opacity: 0.75;
+  margin: 0 32px;
 }
 
 .value {
   font-weight: 400;
-  width: 760px;
-  white-space: nowrap;
+  width: fit-content;
+  max-width: 1200px;
+  line-height: 50px;
 }
 
 .title {
@@ -177,31 +188,9 @@ onUnmounted(() => {
   line-height: 32px;
 }
 
-.matchup {
-  width: inherit;
-  height: 100%;
-}
-
-.progressBar {
-  width: 100%;
-  height: 8px;
-  margin-top: 16px;
-  border: solid white 1px;
-}
-
-.progressBar > .position {
-  background-color: white;
-  width: 20%;
-  height: 100%;
-}
-
-.nextMatch {
-  line-height: 50px;
-}
-
 .sponsor {
   position: absolute;
   width: 400px;
-  bottom: 70px;
+  top: 900px;
 }
 </style>

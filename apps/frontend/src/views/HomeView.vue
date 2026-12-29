@@ -9,3 +9,9 @@ import ConnectionInfo from "@/components/ConnectionInfo.vue";
     <router-link :to="{ name: 'scenes' }">Overlay Scenes</router-link>
   </div>
 </template>
+
+<style scoped>
+a {
+  display: block;
+}
+</style>

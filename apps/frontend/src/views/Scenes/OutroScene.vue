@@ -42,7 +42,9 @@ onUnmounted(() => {
 
 <template>
   <div class="master-outro-scene scene">
-    <LogoComponent class="logo absolute-center-horizontal" type="white"></LogoComponent>
+    <LogoComponent class="logo absolute-center-horizontal" type="year"></LogoComponent>
+    <!--TODO: Ability to change text from control panel -->
+    <div class="header absolute-center">See you tomorrow!</div>
     <LogoComponent class="sponsor absolute-center-horizontal" type="sponsor"></LogoComponent>
 
     <div class="wrapper absolute-center">
@@ -66,17 +68,25 @@ onUnmounted(() => {
 
 .logo {
   top: 92px;
-  width: 144px;
+  height: 56px;
+}
+
+.header {
+  top: 228px;
+  font-family: "theJamsil", "Noto Sans KR";
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: 8px;
 }
 
 .sponsor {
   position: absolute;
   width: 400px;
-  bottom: 70px;
+  top: 900px;
 }
 
 .wrapper {
-  top: 540px;
+  top: 560px;
   width: 100%;
   text-align: center;
 }

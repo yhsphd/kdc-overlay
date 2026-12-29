@@ -16,3 +16,9 @@ import ConnectionInfo from "@/components/ConnectionInfo.vue";
     <router-link :to="{ name: 'postmatch' }">Post-match</router-link>
   </main>
 </template>
+
+<style scoped>
+a {
+  display: block;
+}
+</style>
